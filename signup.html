@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PRAC — Sign Up</title>
+    <link rel="stylesheet" href="assets/css/style.css?v=2026">
+</head>
+
+<body>
+    <div class="auth-container">
+        <div class="auth-card">
+            <a href="index.php" class="auth-logo">
+                <div class="auth-logo-mark">P</div>
+                <h1>PRAC</h1>
+            </a>
+
+            <h2 class="auth-title" data-i18n="auth.signup.title">Create account</h2>
+            <p class="auth-subtitle" data-i18n="auth.signup.subtitle">Join PRAC and start sending money globally</p>
+
+            <form id="signupForm">
+                <div class="form-group">
+                    <label class="form-label" for="fullName" data-i18n="auth.signup.nameLabel">Full name</label>
+                    <input type="text" id="fullName" class="form-input"
+                        data-i18n-placeholder="auth.signup.namePlaceholder" placeholder="Enter your full name" required
+                        minlength="2" maxlength="100">
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="email" data-i18n="auth.signup.emailLabel">Email address</label>
+                    <input type="email" id="email" class="form-input"
+                        data-i18n-placeholder="auth.signup.emailPlaceholder" placeholder="Enter your email" required
+                        maxlength="255">
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="username" data-i18n="auth.signup.usernameLabel">Username</label>
+                    <input type="text" id="username" class="form-input"
+                        data-i18n-placeholder="auth.signup.usernamePlaceholder" placeholder="Choose a username" required
+                        minlength="3" maxlength="50" pattern="[a-zA-Z0-9_]+">
+                    <div style="color: var(--muted); font-size: 12px; margin-top: 4px;"
+                        data-i18n="auth.signup.usernameHint">
+                        Only letters, numbers and underscores, at least 3 characters
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="password" data-i18n="auth.signup.passwordLabel">Password</label>
+                    <div class="password-container">
+                        <input type="password" id="password" class="form-input"
+                            data-i18n-placeholder="auth.signup.passwordPlaceholder" placeholder="Create a password (min. 8 characters)"
+                            required minlength="8" maxlength="255">
+                        <button type="button" class="toggle-password" onclick="togglePassword('password')">👁️</button>
+                    </div>
+                    <div class="password-strength">
+                        <div id="passwordStrengthText" style="color: var(--muted);">Password strength</div>
+                        <div class="strength-bar">
+                            <div class="strength-fill" id="passwordStrengthBar"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="confirmPassword" data-i18n="auth.signup.confirmPasswordLabel">Confirm
+                        password</label>
+                    <div class="password-container">
+                        <input type="password" id="confirmPassword" class="form-input"
+                            data-i18n-placeholder="auth.signup.confirmPasswordPlaceholder"
+                            placeholder="Confirm your password" required minlength="8" maxlength="255">
+                        <button type="button" class="toggle-password"
+                            onclick="togglePassword('confirmPassword')">👁️</button>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label style="display:flex; align-items:center; gap:8px; color:var(--muted); font-size:14px;">
+                        <input type="checkbox" id="terms" style="accent-color: var(--accent1);" required>
+                        <span data-i18n="auth.signup.terms">I agree to the Terms of Service and Privacy Policy</span>
+                    </label>
+                </div>
+
+                <button type="submit" class="btn-auth" id="signupBtn" data-i18n="auth.signup.submit">Create
+                    account</button>
+
+                <div class="error-message" id="errorMessage"></div>
+                <div class="success-message" id="successMessage"></div>
+
+                <!-- Debug panel -->
+                <div id="debugPanel"
+                    style="display:none; margin-top:16px; padding:12px; background:rgba(255,0,0,0.1); border:1px solid rgba(255,0,0,0.3); border-radius:8px; font-size:12px; max-height:200px; overflow-y:auto;">
+                    <div style="font-weight:bold; margin-bottom:8px; color:#ff6b6b;">Debug Information:</div>
+                    <pre id="debugContent" style="margin:0; white-space:pre-wrap; color:var(--text);"></pre>
+                </div>
+                <div class="loading" id="loading"
+                    style="display:none; text-align:center; color:var(--muted); margin-top:16px;">
+                    <div class="spinner"></div>
+                    Creating your account...
+                </div>
+
+                <div class="auth-links" style="margin-top: 24px;">
+                    <span data-i18n="auth.signup.hasAccount">Already have an account?</span> <a href="login.html"
+                        data-i18n="auth.signup.loginLink">Sign in</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="assets/js/main.js"></script>
+    <script>
+        // Localstorage fallback keys:
+        const USERS_KEY = 'prac_users';
+        const LAST_REGISTERED = 'prac_last_registered';
+
+        // Track CSRF token readiness
+        let csrfReady = false;
+
+        // Check if token is already available from main.js
+        if (window.pracCsrfToken) {
+            csrfReady = true;
+            console.log('Signup page: CSRF token already available');
+        } else {
+            // Listen for the event from main.js
+            window.addEventListener('prac-csrf-ready', function (e) {
+                csrfReady = true;
+                console.log('Signup page: CSRF token received via event');
+            });
+        }
+
+        function getUsers() {
+            try {
+                const raw = localStorage.getItem(USERS_KEY);
+                return raw ? JSON.parse(raw) : [];
+            } catch {
+                return [];
+            }
+        }
+        function saveUsers(users) {
+            localStorage.setItem(USERS_KEY, JSON.stringify(users));
+        }
+
+        // Password strength helpers
+        function checkPasswordStrength(password) {
+            let strength = 0;
+            if (password.length >= 8) strength++;
+            if (/[A-Z]/.test(password)) strength++;
+            if (/[a-z]/.test(password)) strength++;
+            if (/\d/.test(password)) strength++;
+            if (/[!@#$%^&*(),.?":{}|<>]/.test(password)) strength++;
+            return strength; // 0..5
+        }
+
+        function updatePasswordStrength() {
+            const password = document.getElementById('password').value;
+            const bar = document.getElementById('passwordStrengthBar');
+            const text = document.getElementById('passwordStrengthText');
+
+            if (!password) {
+                bar.style.width = '0%';
+                bar.style.background = 'transparent';
+                text.textContent = 'Password strength';
+                text.style.color = 'var(--muted)';
+                return;
+            }
+
+            const strength = checkPasswordStrength(password);
+            const pct = (strength / 5) * 100;
+            bar.style.width = pct + '%';
+
+            if (strength <= 2) {
+                bar.style.background = '#ff6b6b';
+                text.textContent = 'Weak password';
+                text.style.color = '#ff6b6b';
+            } else if (strength <= 4) {
+                bar.style.background = '#ffd166';
+                text.textContent = 'Good password';
+                text.style.color = '#ffd166';
+            } else {
+                bar.style.background = '#5af78e';
+                text.textContent = 'Strong password';
+                text.style.color = '#5af78e';
+            }
+        }
+
+        document.getElementById('password').addEventListener('input', updatePasswordStrength);
+
+        function togglePassword(fieldId) {
+            const input = document.getElementById(fieldId);
+            const btn = input.parentNode.querySelector('.toggle-password');
+            if (input.type === 'password') {
+                input.type = 'text';
+                btn.textContent = '🔒';
+            } else {
+                input.type = 'password';
+                btn.textContent = '👁️';
+            }
+        }
+
+        function showError(msg) {
+            const el = document.getElementById('errorMessage');
+            el.textContent = msg;
+            el.style.display = 'block';
+        }
+        function showSuccess(msg) {
+            const el = document.getElementById('successMessage');
+            if (el) {
+                el.textContent = msg;
+                el.style.display = 'block';
+            }
+        }
+
+        // Auto-focus first input
+        window.addEventListener('load', function () {
+            document.getElementById('fullName').focus();
+        });
+
+        // Signup form handler
+        document.getElementById('signupForm').addEventListener('submit', async function (e) {
+            e.preventDefault();
+            
+            const fullName = document.getElementById('fullName').value;
+            const email = document.getElementById('email').value;
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            const confirmPassword = document.getElementById('confirmPassword').value;
+            const terms = document.getElementById('terms').checked;
+            
+            const errorElement = document.getElementById('errorMessage');
+            const successElement = document.getElementById('successMessage');
+            errorElement.style.display = 'none';
+            if (successElement) successElement.style.display = 'none';
+
+            if (password !== confirmPassword) {
+                showError('Passwords do not match');
+                return;
+            }
+
+            if (!terms) {
+                showError('You must agree to the Terms of Service');
+                return;
+            }
+
+            try {
+                const submitBtn = document.getElementById('signupBtn');
+                const originalText = submitBtn.textContent;
+                submitBtn.textContent = 'Creating account...';
+                submitBtn.disabled = true;
+
+                const documentLoading = document.getElementById('loading');
+                if (documentLoading) documentLoading.style.display = 'block';
+
+                const response = await fetch('signup.php', {
+                    method: 'POST',
+                    credentials: 'include',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        full_name:        fullName,
+                        email:            email,
+                        username:         username,
+                        password:         password,
+                        confirm_password: confirmPassword,
+                        csrf_token:       window.pracCsrfToken || (typeof csrfToken !== 'undefined' ? csrfToken : '')
+                    })
+                });
+
+                const rawText = await response.text();
+                let data;
+                try {
+                    data = JSON.parse(rawText);
+                } catch (err) {
+                    console.error('JSON Parse Error:', err);
+                    throw new Error('Server returned invalid JSON: ' + rawText.substring(0, 50));
+                }
+
+                if (documentLoading) documentLoading.style.display = 'none';
+
+                if (data.success) {
+                    showSuccess('Account created! Redirecting to email verification…');
+                    submitBtn.textContent = 'Success! ✓';
+
+                    // Redirect immediately to the code-entry page
+                    const encodedEmail = encodeURIComponent(data.email || email);
+                    setTimeout(() => {
+                        window.location.href = 'verify-email.html?email=' + encodedEmail;
+                    }, 1200);
+                } else {
+                    showError(data.message || 'Error creating account');
+                    submitBtn.textContent = originalText;
+                    submitBtn.disabled = false;
+                }
+            } catch (error) {
+                console.error('Signup error:', error);
+                showError('Error: ' + error.message);
+                
+                const submitBtn = document.getElementById('signupBtn');
+                submitBtn.textContent = 'Create account';
+                submitBtn.disabled = false;
+                
+                const documentLoading = document.getElementById('loading');
+                if (documentLoading) documentLoading.style.display = 'none';
+            }
+        });
+    </script>
+</body>
+
+</html>

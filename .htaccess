@@ -1,0 +1,57 @@
+# ============================================================================
+# PRAC - Apache/Laragon Configuration
+# SSL (Let's Encrypt), security headers, and sensitive-file protection
+# ============================================================================
+
+RewriteEngine On
+
+# ----------------------------------------------------------------------------
+# 1. FORCE HTTPS (Let's Encrypt)
+#    After running certbot (see DEPLOY_SSL.md), uncomment the block below to
+#    redirect all HTTP traffic to HTTPS. HSTS is also sent from config.php.
+# ----------------------------------------------------------------------------
+# RewriteCond %{HTTPS} off
+# RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+# ----------------------------------------------------------------------------
+# 2. SENSITIVE FILE PROTECTION
+#    Never serve environment files, database dumps, backups, logs, or
+#    internal scripts over the web.
+# ----------------------------------------------------------------------------
+<FilesMatch "^\.env">
+    Require all denied
+</FilesMatch>
+
+<FilesMatch "\.(sql|log|mdj|bak)$">
+    Require all denied
+</FilesMatch>
+
+# Block direct access to internal utility scripts
+<FilesMatch "^(backup_db\.php|update_db_schema\.php|update_db_rib\.php|create_rate_limit_tables\.php|diag\.php)$">
+    Require all denied
+</FilesMatch>
+
+# Deny access to hidden directories/files and internal folders
+RedirectMatch 404 ^/(backups|logs|vendor|\.git)(/|$)
+
+# ----------------------------------------------------------------------------
+# 3. SECURITY HEADERS (complements the headers set in config.php)
+# ----------------------------------------------------------------------------
+<IfModule mod_headers.c>
+    Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains" env=HTTPS
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "DENY"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always set Permissions-Policy "geolocation=(), microphone=(), camera=()"
+</IfModule>
+
+# ----------------------------------------------------------------------------
+# 4. DISABLE DIRECTORY LISTING & SERVER SIGNATURE
+# ----------------------------------------------------------------------------
+Options -Indexes
+ServerSignature Off
+
+# ----------------------------------------------------------------------------
+# 5. DEFAULT CHARACTER ENCODING
+# ----------------------------------------------------------------------------
+AddDefaultCharset UTF-8

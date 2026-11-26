@@ -1,0 +1,924 @@
+<html>
+
+<head>
+    <meta charset="UTF-8">
+    <title>PRAC — Profile Settings</title>
+    <link rel="stylesheet" href="assets/css/style.css?v=2026">
+    <script src="assets/js/countries.js"></script>
+    <script src="assets/js/languages.js"></script>
+    <script src="assets/js/currency-selector.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    <script src="assets/js/main.js"></script>
+    <style>
+        /* Essential styles for the searchable selectors */
+        .currency-selector-wrapper { margin-bottom: 24px !important; }
+        .currency-selector-dropdown {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            width: 100%;
+            background: #121214;
+            border: 1px solid rgba(255,255,255,0.1);
+            border-top: none;
+            border-radius: 0 0 14px 14px;
+            z-index: 1000;
+            display: none;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+        .currency-selector-dropdown.active { display: block; }
+        .currency-item:hover { background: rgba(255,255,255,0.05); }
+        .currency-item.selected { background: rgba(139, 92, 246, 0.1); }
+        .currency-selector-display.active { border-radius: 14px 14px 0 0 !important; }
+        
+        /* Custom scrollbar for the lists */
+        .currency-selector-list::-webkit-scrollbar { width: 6px; }
+        .currency-selector-list::-webkit-scrollbar-track { background: transparent; }
+        .currency-selector-list::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 10px; }
+    </style>
+</head>
+
+<body>
+    <!-- Navigation -->
+    <header class="nav">
+        <div class="container nav-inner">
+            <a class="logo" href="dashboard.html">
+                <div class="logo-mark">P</div>
+                <div class="logo-text">PRAC</div>
+            </a>
+
+            <nav class="main-nav">
+                <a href="rates.html">Rates</a>
+                <a href="dashboard.html">Dashboard</a>
+                <a href="admin.html" id="adminLink" style="display: none;">Admin Panel</a>
+                <span style="color: var(--muted); font-size: 14px;" id="userWelcome">User</span>
+                <a class="btn ghost" href="#" id="logoutBtn">Log out</a>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Profile Header -->
+    <div class="profile-header">
+        <div class="container">
+            <h1>Profile Settings</h1>
+            <p class="subtitle">Manage your account information and security settings</p>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="profile-layout">
+            <!-- Sidebar -->
+            <div class="sidebar">
+                <div class="sidebar-card">
+                    <div class="sidebar-title">Settings</div>
+                    <p class="sidebar-subtitle">Manage your account preferences</p>
+
+                    <nav class="sidebar-nav">
+                        <a href="#" class="active" onclick="showTab('personal')">
+                            👤 Personal Info
+                        </a>
+                        <a href="#" onclick="showTab('security')">
+                            🔒 Security
+                        </a>
+                        <a href="#" onclick="showTab('rib')">
+                            🏦 My RIB
+                        </a>
+                        <a href="#" onclick="showTab('qr')">
+                            📱 QR Code
+                        </a>
+                    </nav>
+                </div>
+            </div>
+
+            <!-- Main Content -->
+            <div>
+                <!-- Personal Info Tab -->
+                <div id="personal" class="tab-content active">
+                    <div class="profile-card">
+                        <div class="profile-avatar">
+                            <div class="avatar" id="userAvatar">JD</div>
+                            <div class="profile-info">
+                                <h2 id="userFullName">John Doe</h2>
+                                <p id="userEmail">john@example.com</p>
+                            </div>
+                        </div>
+
+                        <form id="profileForm">
+                            <div class="form-grid">
+                                <div class="form-group">
+                                    <label class="form-label">Full Name</label>
+                                    <input type="text" class="form-input" id="fullName" value="John Doe" required>
+                                </div>
+
+                                <div class="form-group">
+                                    <label class="form-label">Email Address</label>
+                                    <input type="email" class="form-input" id="email" value="john@example.com" required>
+                                </div>
+
+                                <div class="form-group">
+                                    <label class="form-label">Phone Number</label>
+                                    <input type="tel" class="form-input" id="phone" value="+1234567890">
+                                </div>
+
+                                <div class="form-group">
+                                    <label class="form-label">Country</label>
+                                    <input type="hidden" id="country" value="US">
+                                </div>
+
+                                <div class="form-group full-width">
+                                    <label class="form-label">Address</label>
+                                    <input type="text" class="form-input" id="address"
+                                        value="123 Main Street, New York">
+                                </div>
+
+                                <div class="form-group">
+                                    <label class="form-label">Date of Birth</label>
+                                    <input type="date" class="form-input" id="dob" value="1990-01-01">
+                                </div>
+
+                                 <div class="form-group">
+                                    <label class="form-label">Priority Backup Currency</label>
+                                    <input type="hidden" id="priorityCurrency" value="USD">
+                                </div>
+
+                                <div class="form-group">
+                                    <label class="form-label">Preferred Language</label>
+                                    <input type="hidden" id="language" value="English">
+                                </div>
+                            </div>
+
+                            <div style="display: flex; gap: 16px; margin-top: 32px;">
+                                <button type="submit" class="btn primary">Save Changes</button>
+                                <button type="button" class="btn ghost" onclick="resetForm()">Reset</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- RIB Tab -->
+                <div id="rib" class="tab-content">
+                    <div class="profile-card">
+                        <h3 style="font-size: 20px; margin-bottom: 8px; color: var(--accent1);">Your Bank RIB</h3>
+                        <p style="color:var(--muted); font-size:14px; margin-bottom:24px;">This is your permanent
+                            24-digit bank identifier. Share it with anyone who wants to send you money (alongside your
+                            username).</p>
+
+                        <div
+                            style="background:rgba(0,0,0,0.3); border-radius:14px; padding:24px; border:1px solid rgba(255,255,255,0.08); margin-bottom:24px;">
+                            <div
+                                style="font-size:11px; text-transform:uppercase; letter-spacing:1px; color:var(--muted); margin-bottom:10px;">
+                                24-digit Numeric RIB</div>
+                            <div id="profileRibDisplay"
+                                style="font-family:monospace; font-size:20px; font-weight:700; letter-spacing:3px; color:var(--accent1); word-break:break-all; margin-bottom:14px;">
+                                —</div>
+                            <button onclick="copyProfileRib()" id="copyProfileRibBtn"
+                                style="background: rgba(130,80,255,0.13); border: 1px solid rgba(130,80,255,0.3); color: var(--accent1); border-radius: 8px; padding: 8px 18px; font-size: 13px; cursor: pointer;">📋
+                                Copy RIB</button>
+                        </div>
+
+                        <div
+                            style="background:rgba(255,255,255,0.03); border-radius:12px; padding:18px; border:1px solid rgba(255,255,255,0.06);">
+                            <h4 style="font-size:15px; margin-bottom:12px; color:white;">❓ About Your RIB</h4>
+                            <div style="color:var(--muted); font-size:13px; line-height:1.7;">
+                                <p><strong style="color:white;">What is a RIB?</strong> Your 24-digit bank-style
+                                    identifier, unique to your account.</p>
+                                <p><strong style="color:white;">Where do I find it?</strong> Right here in Settings → My
+                                    RIB, and on your Dashboard.</p>
+                                <p><strong style="color:white;">Is it secret?</strong> No — share it along with your
+                                    username so others can send you money securely.</p>
+                                <p><strong style="color:white;">Can someone else have the same RIB?</strong> Impossible.
+                                    Every RIB is unique.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Security Tab -->
+                <div id="security" class="tab-content">
+                    <div class="profile-card">
+                        <h3 style="font-size: 20px; margin-bottom: 24px; color: var(--accent1);">Change Password</h3>
+
+                        <form id="passwordForm">
+                            <div class="form-group">
+                                <label class="form-label">Current Password</label>
+                                <div class="password-input-group">
+                                    <input type="password" class="form-input" id="currentPassword" required>
+                                    <button type="button" class="password-toggle"
+                                        onclick="togglePassword('currentPassword')">👁️</button>
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label">New Password</label>
+                                <div class="password-input-group">
+                                    <input type="password" class="form-input" id="newPassword" required>
+                                    <button type="button" class="password-toggle"
+                                        onclick="togglePassword('newPassword')">👁️</button>
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label">Confirm Password</label>
+                                <div class="password-input-group">
+                                    <input type="password" class="form-input" id="confirmPassword" required>
+                                    <button type="button" class="password-toggle"
+                                        onclick="togglePassword('confirmPassword')">👁️</button>
+                                </div>
+                            </div>
+
+                            <button type="submit" class="btn primary" style="margin-top: 24px;">Update Password</button>
+                        </form>
+
+                        <div style="margin-top: 48px; padding-top: 32px; border-top: 1px solid rgba(255,255,255,0.05);">
+                            <h4 style="font-size: 18px; margin-bottom: 20px; color: white;">Two-Factor Authentication
+                            </h4>
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <div>
+                                    <div style="font-weight: 600; margin-bottom: 4px;">Enhanced Security</div>
+                                    <div style="color: var(--muted); font-size: 14px;">Add an extra layer of security
+                                    </div>
+                                </div>
+                                <label class="switch">
+                                    <input type="checkbox" id="twoFactorToggle">
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+                            <div id="twoFactorSetup" style="display: none; margin-top: 20px; padding: 20px; background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.1); border-radius: 12px;">
+                                <div id="twoFactorStatusText" style="color: var(--muted); font-size: 14px; margin-bottom: 16px;"></div>
+                                <div id="twoFactorQrWrap" style="display: none; text-align: center;">
+                                    <p style="font-size: 14px; margin-bottom: 12px;">Scan this QR code with Google Authenticator, Authy or 1Password:</p>
+                                    <img id="twoFactorQr" src="" alt="2FA QR Code" style="background: white; padding: 10px; border-radius: 12px;">
+                                    <p style="font-size: 13px; margin-top: 12px; color: var(--muted);">Can't scan? Enter this key manually:</p>
+                                    <code id="twoFactorSecret" style="display: block; font-size: 14px; background: rgba(0,0,0,0.3); padding: 10px; border-radius: 8px; margin-top: 6px; word-break: break-all; user-select: all;"></code>
+                                    <div style="margin-top: 16px; display: flex; gap: 10px;">
+                                        <input type="text" class="form-input" id="twoFactorConfirmCode" placeholder="Enter 6-digit code" maxlength="6" minlength="6" inputmode="numeric" style="text-align: center; letter-spacing: 6px; font-family: monospace;">
+                                        <button class="btn primary" id="twoFactorConfirmBtn" onclick="confirmTwoFactor()" style="white-space: nowrap;">Activate</button>
+                                    </div>
+                                </div>
+                                <div id="twoFactorDisableWrap" style="display: none;">
+                                    <p style="font-size: 14px; margin-bottom: 12px;">2FA is <strong style="color: var(--success);">ACTIVE</strong>. Enter a current code from your authenticator app to disable it:</p>
+                                    <div style="display: flex; gap: 10px;">
+                                        <input type="text" class="form-input" id="twoFactorDisableCode" placeholder="Enter 6-digit code" maxlength="6" minlength="6" inputmode="numeric" style="text-align: center; letter-spacing: 6px; font-family: monospace;">
+                                        <button class="btn primary" id="twoFactorDisableBtn" onclick="disableTwoFactor()" style="white-space: nowrap; background: var(--danger);">Disable</button>
+                                    </div>
+                                </div>
+                                <div id="twoFactorMessage" style="display: none; margin-top: 12px; font-size: 14px; padding: 10px; border-radius: 8px;"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- QR Code Tab -->
+                <div id="qr" class="tab-content">
+                    <div class="profile-card">
+                        <h3 style="font-size: 20px; margin-bottom: 24px; color: var(--accent1);">QR Code Management</h3>
+
+                        <div class="qr-section">
+                            <!-- Generate QR Card -->
+                            <div class="qr-card">
+                                <h4 style="margin-bottom: 20px; color: white;">Generate Your QR Code</h4>
+                                <div class="qr-placeholder" id="qrCodeContainer" style="background: rgba(255,255,255,0.03); display: flex; align-items: center; justify-content: center; overflow: hidden; position: relative;">
+                                    <div id="qrPlaceholderContent" style="text-align: center;">
+                                        <div style="font-size: 48px;">📱</div>
+                                        <div style="color: var(--muted); margin-top: 8px;">QR Code Display</div>
+                                    </div>
+                                    <!-- QR Code will be injected here -->
+                                </div>
+                                <button class="btn primary" id="generateQrBtn" style="width: 100%; margin-top: 20px;" onclick="generateQR()">Generate QR</button>
+                                <button class="btn ghost" id="downloadQrBtn" style="width: 100%; margin-top: 10px; display: none;" onclick="downloadQR()">📥 Download QR</button>
+                            </div>
+
+                            <!-- Scan QR Card -->
+                            <div class="qr-card">
+                                <h4 style="margin-bottom: 20px; color: white;">Scan to Pay</h4>
+                                <div class="qr-placeholder" id="scannerContainer" style="background: rgba(0,0,0,0.2); position: relative; display: flex; align-items: center; justify-content: center; min-height: 200px;">
+                                    <div id="reader" style="width: 100%; border: none;"></div>
+                                    <div id="scannerPlaceholder" style="text-align: center; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);">
+                                        <div style="font-size: 48px;">🔍</div>
+                                        <div style="color: var(--muted); margin-top: 8px;">Scanner Inactive</div>
+                                    </div>
+                                </div>
+                                <button class="btn primary" id="startScannerBtn" style="width: 100%; margin-top: 20px;" onclick="toggleScanner()">Start Scanner</button>
+                                <div id="scanResult" style="margin-top: 15px; display: none;">
+                                    <div style="color: var(--success); font-size: 13px; margin-bottom: 8px;">✓ QR Code Detected!</div>
+                                    <div id="scannedRib" style="font-family: monospace; font-size: 14px; background: rgba(0,0,0,0.3); padding: 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); margin-bottom: 15px; word-break: break-all;"></div>
+                                    <button class="btn primary" style="width: 100%;" onclick="proceedToPay()">Send Money Now</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="footer">
+            <div style="margin-bottom: 16px; font-size: 16px; font-weight: 600;">PRAC — Pay • Receive • Convert</div>
+            <div>© 2024 PRAC · <a href="#" style="color: var(--muted); text-decoration: none;">Security</a> · <a
+                    href="#" style="color: var(--muted); text-decoration: none;">Support</a> · <a href="rates.html"
+                    style="color: var(--muted); text-decoration: none;">Rates</a></div>
+        </div>
+    </div>
+
+    <script>
+        // Check authentication
+        window.addEventListener('load', function () {
+            const user = localStorage.getItem('prac_user');
+            if (!user) {
+                window.location.href = 'login.html';
+                return;
+            }
+
+            const userData = JSON.parse(user);
+
+            // Update welcome message
+            const welcomeEl = document.getElementById('userWelcome');
+            welcomeEl.textContent = `Welcome, ${userData.username || 'User'}!`;
+            welcomeEl.style.background = 'linear-gradient(90deg, var(--accent1), var(--danger))';
+            welcomeEl.style.webkitBackgroundClip = 'text';
+            welcomeEl.style.backgroundClip = 'text';
+            welcomeEl.style.color = 'transparent';
+
+            // Show admin link if user is admin
+            if (userData.is_admin) {
+                document.getElementById('adminLink').style.display = 'inline-block';
+            }
+
+            // Populate RIB tab
+            if (userData.rib) {
+                document.getElementById('profileRibDisplay').textContent = userData.rib;
+            }
+
+            // Load user data
+            if (userData.full_name) {
+                document.getElementById('fullName').value = userData.full_name;
+                document.getElementById('userFullName').textContent = userData.full_name;
+                document.getElementById('userAvatar').textContent = userData.full_name.split(' ').map(n => n[0]).join('').toUpperCase();
+            }
+            if (userData.email) {
+                document.getElementById('email').value = userData.email;
+                document.getElementById('userEmail').textContent = userData.email;
+            }
+            if (userData.phone_number) {
+                document.getElementById('phone').value = userData.phone_number;
+            }
+            if (userData.country) {
+                document.getElementById('country').value = userData.country;
+            }
+            if (userData.address) {
+                document.getElementById('address').value = userData.address;
+            }
+            if (userData.dob) {
+                document.getElementById('dob').value = userData.dob;
+            }
+            if (userData.preferred_currency) {
+                document.getElementById('priorityCurrency').value = userData.preferred_currency;
+            }
+            if (userData.language) {
+                document.getElementById('language').value = userData.language;
+            }
+
+            // Global references for selectors
+            window.selectors = {};
+
+            // Initialize Searchable Selectors
+            const countryEl = document.getElementById('country');
+            const currencyEl = document.getElementById('priorityCurrency');
+
+            if (countryEl && currencyEl && typeof CurrencySelector !== 'undefined') {
+                window.selectors.country = new CurrencySelector(countryEl, {
+                    dataSource: ALL_COUNTRIES,
+                    defaultValue: userData.country || 'US'
+                });
+                window.selectors.currency = new CurrencySelector(currencyEl, {
+                    dataSource: ALL_CURRENCIES,
+                    defaultValue: userData.preferred_currency || 'USD'
+                });
+                
+                const languageEl = document.getElementById('language');
+                if (languageEl) {
+                    window.selectors.language = new CurrencySelector(languageEl, {
+                        dataSource: ALL_LANGUAGES,
+                        defaultValue: userData.language || 'English'
+                    });
+                }
+            }
+        });
+
+        // Tab switching
+        function showTab(tabId) {
+            // Update sidebar nav
+            document.querySelectorAll('.sidebar-nav a').forEach(link => {
+                link.classList.remove('active');
+            });
+            event.target.classList.add('active');
+
+            // Show selected tab
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.getElementById(tabId).classList.add('active');
+        }
+
+        // Password toggle
+        function togglePassword(inputId) {
+            const input = document.getElementById(inputId);
+            const button = event.target;
+            if (input.type === 'password') {
+                input.type = 'text';
+                button.textContent = '🙈';
+            } else {
+                input.type = 'password';
+                button.textContent = '👁️';
+            }
+        }
+
+        // Form submissions
+        document.getElementById('profileForm').addEventListener('submit', async function (e) {
+            e.preventDefault();
+
+            const fullName = document.getElementById('fullName').value;
+            const email = document.getElementById('email').value;
+            const phone = document.getElementById('phone').value;
+            const country = document.getElementById('country').value;
+            const address = document.getElementById('address').value;
+            const dob = document.getElementById('dob').value;
+            const priorityCurrency = document.getElementById('priorityCurrency').value;
+            const language = document.getElementById('language').value;
+            
+            const btn = this.querySelector('button[type="submit"]');
+
+            // Disable button
+            const originalText = btn.textContent;
+            btn.disabled = true;
+            btn.textContent = 'Saving...';
+
+            try {
+                const response = await fetch('profile-api.php?action=update_profile', {
+                    method: 'POST',
+                    credentials: 'include',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ 
+                        full_name: fullName, 
+                        email: email, 
+                        preferred_currency: priorityCurrency,
+                        phone_number: phone,
+                        country: country,
+                        address: address,
+                        dob: dob,
+                        language: language
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    alert('Profile updated successfully!');
+
+                    // Fetch fresh data from server to ensure everything is in sync
+                    try {
+                        const freshResponse = await fetch('profile-api.php?action=get_profile', { credentials: 'include' });
+                        const freshData = await freshResponse.json();
+
+                        if (freshData.success) {
+                            const updatedUser = freshData.user;
+
+                             // Update displayed info
+                            document.getElementById('userFullName').textContent = updatedUser.full_name;
+                            document.getElementById('userEmail').textContent = updatedUser.email;
+                            document.getElementById('userAvatar').textContent = updatedUser.full_name ? updatedUser.full_name.split(' ').map(n => n[0]).join('').toUpperCase() : 'JD';
+
+                            // Update local storage with full fresh data
+                            localStorage.setItem('prac_user', JSON.stringify(updatedUser));
+                            
+                            // Also sync global language preference
+                            if (updatedUser.language) {
+                                // Find code if it's a name, or use directly if it's already a code
+                                const langData = typeof ALL_LANGUAGES !== 'undefined' ? 
+                                    ALL_LANGUAGES.find(l => l.name === updatedUser.language || l.code === updatedUser.language) : null;
+                                const code = langData ? langData.code : (updatedUser.language.length <= 3 ? updatedUser.language : 'en');
+                                localStorage.setItem('prac-lang', code);
+                                // Refresh translation
+                                if (typeof triggerTranslation === 'function') triggerTranslation(true);
+                            }
+                        }
+                    } catch (err) {
+                        console.error('Error fetching fresh data:', err);
+                    }
+                } else {
+                    alert('Error: ' + data.message);
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('An error occurred. Please try again.');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = originalText;
+            }
+        });
+
+        document.getElementById('passwordForm').addEventListener('submit', async function (e) {
+            e.preventDefault();
+
+            const currentPassword = document.getElementById('currentPassword').value;
+            const newPassword = document.getElementById('newPassword').value;
+            const confirmPassword = document.getElementById('confirmPassword').value;
+
+            if (newPassword !== confirmPassword) {
+                alert('New passwords do not match');
+                return;
+            }
+
+            const btn = this.querySelector('button[type="submit"]');
+
+            // Disable button
+            const originalText = btn.textContent;
+            btn.disabled = true;
+            btn.textContent = 'Updating...';
+
+            try {
+                const response = await fetch('profile-api.php?action=update_password', {
+                    method: 'POST',
+                    credentials: 'include',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ current_password: currentPassword, new_password: newPassword })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    alert('Password updated successfully!');
+                    this.reset();
+                } else {
+                    alert('Error: ' + data.message);
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('An error occurred. Please try again.');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = originalText;
+            }
+        });
+
+        function resetForm() {
+            document.getElementById('profileForm').reset();
+            
+            // Also reset custom selectors if they exist
+            if (window.selectors) {
+                const user = localStorage.getItem('prac_user');
+                if (user) {
+                    const userData = JSON.parse(user);
+                    if (window.selectors.country) window.selectors.country.select(userData.country || 'US');
+                    if (window.selectors.currency) window.selectors.currency.select(userData.preferred_currency || 'USD');
+                    if (window.selectors.language) window.selectors.language.select(userData.language || 'English');
+                }
+            }
+        }
+
+        function copyProfileRib() {
+            const rib = document.getElementById('profileRibDisplay').textContent.trim();
+            if (!rib || rib === '—') return;
+            navigator.clipboard.writeText(rib).then(() => {
+                const btn = document.getElementById('copyProfileRibBtn');
+                const orig = btn.textContent;
+                btn.textContent = '✅ Copied!';
+                setTimeout(() => btn.textContent = orig, 2000);
+            }).catch(() => {
+                const ta = document.createElement('textarea');
+                ta.value = rib;
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+            });
+        }
+
+        // ── Feedback Helpers ────────────────────────────────
+        const successSound = new Audio('https://assets.mixkit.co/active_storage/sfx/2568/2568-preview.mp3');
+        
+        function playSuccessFeedback() {
+            try {
+                successSound.play().catch(e => console.log("Audio play blocked"));
+                if (navigator.vibrate) navigator.vibrate(100);
+            } catch (e) { console.error("Feedback error:", e); }
+        }
+
+        // ── QR Code Logic ───────────────────────────────────
+        
+        // 1. Generate QR Code
+        function generateQR() {
+            const user = JSON.parse(localStorage.getItem('prac_user'));
+            const rib = user ? user.rib : null;
+            
+            if (!rib) {
+                alert("Could not find your RIB. Please refresh the page.");
+                return;
+            }
+
+            const container = document.getElementById('qrCodeContainer');
+            const placeholderContent = document.getElementById('qrPlaceholderContent');
+            const btn = document.getElementById('generateQrBtn');
+            const downloadBtn = document.getElementById('downloadQrBtn');
+
+            // Clear previous QR
+            container.innerHTML = '';
+            
+            // Show loading spinner
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner" style="display:inline-block; width:12px; height:12px; border:2px solid #fff; border-top-color:transparent; border-radius:50%; animation:spin 0.8s linear infinite; margin-right:8px;"></span> Generating...';
+
+            setTimeout(() => {
+                // Create a wrapper for qrcode.js to work correctly
+                const qrWrapper = document.createElement('div');
+                qrWrapper.id = "qrcode";
+                qrWrapper.style.padding = "10px";
+                qrWrapper.style.background = "#fff"; // QR codes need white background to be scannable
+                qrWrapper.style.borderRadius = "8px";
+                container.appendChild(qrWrapper);
+
+                try {
+                    new QRCode(qrWrapper, {
+                        text: rib,
+                        width: 180,
+                        height: 180,
+                        colorDark : "#000000",
+                        colorLight : "#ffffff",
+                        correctLevel : QRCode.CorrectLevel.H
+                    });
+
+                    btn.disabled = false;
+                    btn.textContent = "Regenerate QR";
+                    downloadBtn.style.display = "block";
+                    playSuccessFeedback(); // Added feedback on generation too
+                } catch (err) {
+                    console.error("QR Generation Error:", err);
+                    container.innerHTML = `<div style="color: var(--danger);">Failed to generate QR</div>`;
+                    btn.disabled = false;
+                    btn.textContent = "Generate QR";
+                }
+            }, 800);
+        }
+
+        function downloadQR() {
+            const qrImg = document.querySelector('#qrcode img');
+            if (!qrImg) return;
+            
+            const link = document.createElement('a');
+            link.download = `PRAC-QR-${JSON.parse(localStorage.getItem('prac_user')).username}.png`;
+            link.href = qrImg.src;
+            link.click();
+        }
+
+        // 2. Scanner Logic
+        let html5QrScanner = null;
+
+        function toggleScanner() {
+            const btn = document.getElementById('startScannerBtn');
+            const placeholder = document.getElementById('scannerPlaceholder');
+            const resultDiv = document.getElementById('scanResult');
+
+            if (html5QrScanner === null) {
+                // Initialize scanner
+                placeholder.style.display = 'none';
+                resultDiv.style.display = 'none';
+                btn.textContent = "Stop Scanner";
+                btn.classList.add('ghost');
+                btn.classList.remove('primary');
+
+                html5QrScanner = new Html5Qrcode("reader");
+                const config = { fps: 10, qrbox: { width: 250, height: 250 } };
+
+                html5QrScanner.start(
+                    { facingMode: "environment" }, 
+                    config,
+                    onScanSuccess,
+                    onScanFailure
+                ).catch(err => {
+                    console.error("Scanner start error:", err);
+                    alert("Could not start camera. Please check permissions.");
+                    stopScanner();
+                });
+            } else {
+                stopScanner();
+            }
+        }
+
+        function stopScanner() {
+            const btn = document.getElementById('startScannerBtn');
+            const placeholder = document.getElementById('scannerPlaceholder');
+            
+            if (html5QrScanner) {
+                html5QrScanner.stop().then(() => {
+                    html5QrScanner = null;
+                    btn.textContent = "Start Scanner";
+                    btn.classList.remove('ghost');
+                    btn.classList.add('primary');
+                    placeholder.style.display = 'block';
+                }).catch(err => console.error("Scanner stop error:", err));
+            }
+        }
+
+        function onScanSuccess(decodedText, decodedResult) {
+            console.log(`Code matched = ${decodedText}`, decodedResult);
+            
+            // Validate if it's a 24-digit RIB
+            if (/^\d{24}$/.test(decodedText)) {
+                stopScanner();
+                playSuccessFeedback(); // Added haptic and sound feedback
+                document.getElementById('scannedRib').textContent = decodedText;
+                document.getElementById('scanResult').style.display = 'block';
+            } else {
+                // Not a valid RIB, maybe it's a different QR code
+                console.warn("Scanned text is not a valid 24-digit RIB:", decodedText);
+            }
+        }
+
+        function onScanFailure(error) {
+            // Usually we just ignore failures as they happen constantly during scanning
+        }
+
+        function proceedToPay() {
+            const rib = document.getElementById('scannedRib').textContent;
+            if (rib) {
+                // Redirect to dashboard with RIB parameter
+                window.location.href = `dashboard.html?sendTo=${rib}`;
+            }
+        }
+
+        // ============================================================
+        // Two-Factor Authentication (2FA) — Profile Security Settings
+        // ============================================================
+        let csrfToken2fa = '';
+
+        async function fetchCsrfToken2fa() {
+            try {
+                const res = await fetch('get-csrf-token.php', { credentials: 'include' });
+                const data = await res.json();
+                if (data.success) csrfToken2fa = data.csrf_token;
+            } catch (e) {
+                console.error('CSRF token fetch error:', e);
+            }
+        }
+
+        function showTwoFactorMessage(msg, ok) {
+            const el = document.getElementById('twoFactorMessage');
+            el.textContent = msg;
+            el.style.display = 'block';
+            el.style.color = ok ? 'var(--success)' : 'var(--danger)';
+            el.style.background = ok ? 'rgba(34,197,94,0.1)' : 'rgba(239,68,68,0.1)';
+            el.style.border = '1px solid ' + (ok ? 'var(--success)' : 'var(--danger)');
+        }
+
+        async function loadTwoFactorStatus() {
+            await fetchCsrfToken2fa();
+            try {
+                const res = await fetch('two-factor-api.php?action=status', { credentials: 'include' });
+                const data = await res.json();
+                const toggle = document.getElementById('twoFactorToggle');
+                const panel = document.getElementById('twoFactorSetup');
+
+                if (data.success && data.enabled) {
+                    toggle.checked = true;
+                    panel.style.display = 'block';
+                    document.getElementById('twoFactorStatusText').textContent = 'Two-factor authentication is protecting your account.';
+                    document.getElementById('twoFactorQrWrap').style.display = 'none';
+                    document.getElementById('twoFactorDisableWrap').style.display = 'block';
+                } else {
+                    toggle.checked = false;
+                    panel.style.display = 'none';
+                }
+            } catch (e) {
+                console.error('2FA status error:', e);
+            }
+        }
+
+        document.getElementById('twoFactorToggle').addEventListener('change', async function () {
+            const panel = document.getElementById('twoFactorSetup');
+            // Turning OFF is handled in the disable flow (requires a code) — revert the toggle
+            if (!this.checked) {
+                if (document.getElementById('twoFactorStatusText').textContent.includes('protecting')) {
+                    document.getElementById('twoFactorDisableWrap').style.display = 'block';
+                    document.getElementById('twoFactorQrWrap').style.display = 'none';
+                    this.checked = true;
+                    return;
+                }
+                panel.style.display = 'none';
+                return;
+            }
+
+            // Turning ON: request a secret + QR from the backend
+            this.checked = false; // stays off until confirmed
+            try {
+                await fetchCsrfToken2fa();
+                const res = await fetch('two-factor-api.php?action=enable', {
+                    method: 'POST',
+                    credentials: 'include',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ csrf_token: csrfToken2fa })
+                });
+                const data = await res.json();
+
+                if (data.success) {
+                    panel.style.display = 'block';
+                    document.getElementById('twoFactorStatusText').textContent = data.message;
+                    document.getElementById('twoFactorQr').src = data.qr_image;
+                    document.getElementById('twoFactorSecret').textContent = data.secret;
+                    document.getElementById('twoFactorQrWrap').style.display = 'block';
+                    document.getElementById('twoFactorDisableWrap').style.display = 'none';
+                    document.getElementById('twoFactorConfirmCode').value = '';
+                    document.getElementById('twoFactorMessage').style.display = 'none';
+                    showTwoFactorMessage('Setup started. Scan the QR code, then enter a code to activate.', true);
+                } else {
+                    showTwoFactorMessage(data.message || 'Failed to start 2FA setup.', false);
+                }
+            } catch (e) {
+                console.error('2FA enable error:', e);
+                showTwoFactorMessage('An error occurred. Please try again.', false);
+            }
+        });
+
+        async function confirmTwoFactor() {
+            const code = document.getElementById('twoFactorConfirmCode').value.trim();
+            if (!/^\d{6}$/.test(code)) {
+                showTwoFactorMessage('Please enter a valid 6-digit code.', false);
+                return;
+            }
+            const btn = document.getElementById('twoFactorConfirmBtn');
+            btn.disabled = true;
+            btn.textContent = 'Verifying...';
+            try {
+                await fetchCsrfToken2fa();
+                const res = await fetch('two-factor-api.php?action=confirm', {
+                    method: 'POST',
+                    credentials: 'include',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ code: code, csrf_token: csrfToken2fa })
+                });
+                const data = await res.json();
+
+                if (data.success) {
+                    showTwoFactorMessage('✓ ' + data.message, true);
+                    document.getElementById('twoFactorToggle').checked = true;
+                    document.getElementById('twoFactorQrWrap').style.display = 'none';
+                    document.getElementById('twoFactorDisableWrap').style.display = 'block';
+                    document.getElementById('twoFactorStatusText').textContent = 'Two-factor authentication is protecting your account.';
+                } else {
+                    showTwoFactorMessage(data.message || 'Invalid code.', false);
+                }
+            } catch (e) {
+                console.error('2FA confirm error:', e);
+                showTwoFactorMessage('An error occurred. Please try again.', false);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Activate';
+            }
+        }
+
+        async function disableTwoFactor() {
+            const code = document.getElementById('twoFactorDisableCode').value.trim();
+            if (!/^\d{6}$/.test(code)) {
+                showTwoFactorMessage('Please enter a valid 6-digit code.', false);
+                return;
+            }
+            if (!confirm('Are you sure you want to disable two-factor authentication? Your account will be less secure.')) {
+                return;
+            }
+            const btn = document.getElementById('twoFactorDisableBtn');
+            btn.disabled = true;
+            btn.textContent = 'Disabling...';
+            try {
+                await fetchCsrfToken2fa();
+                const res = await fetch('two-factor-api.php?action=disable', {
+                    method: 'POST',
+                    credentials: 'include',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ code: code, csrf_token: csrfToken2fa })
+                });
+                const data = await res.json();
+
+                if (data.success) {
+                    showTwoFactorMessage(data.message, true);
+                    document.getElementById('twoFactorToggle').checked = false;
+                    document.getElementById('twoFactorDisableWrap').style.display = 'none';
+                    document.getElementById('twoFactorStatusText').textContent = '';
+                    setTimeout(() => { document.getElementById('twoFactorSetup').style.display = 'none'; }, 1500);
+                } else {
+                    showTwoFactorMessage(data.message || 'Invalid code.', false);
+                }
+            } catch (e) {
+                console.error('2FA disable error:', e);
+                showTwoFactorMessage('An error occurred. Please try again.', false);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Disable';
+            }
+        }
+
+        // Load 2FA status when the page is ready
+        window.addEventListener('load', loadTwoFactorStatus);
+    </script>
+</body>
+
+</html>

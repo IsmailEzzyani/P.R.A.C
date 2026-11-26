@@ -1,0 +1,119 @@
+# ============================================================================
+# PRAC — CI/CD Pipeline
+#
+# Runs automatically on every push / pull request:
+#   1. PHP syntax lint on every file (php -l)
+#   2. Config/security sanity checks (no secrets committed, .env ignored)
+#   3. Optional: deploy to production via SSH when a commit lands on `main`
+#
+# Required GitHub repository secrets (Settings → Secrets → Actions):
+#   DEPLOY_HOST      — production server IP or hostname
+#   DEPLOY_USER      — SSH user (e.g. deploy)
+#   DEPLOY_KEY       — SSH private key
+#   DEPLOY_PATH      — path to the project on the server (e.g. /var/www/prac)
+# ============================================================================
+
+name: PRAC CI/CD
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  lint:
+    name: PHP Syntax Check
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mysqli, curl, mbstring, openssl
+          coverage: none
+
+      - name: Lint all PHP files
+        run: |
+          set -e
+          FAILED=0
+          while IFS= read -r -d '' file; do
+            # Skip the vendored stripe-php library (already linted upstream)
+            case "$file" in
+              ./stripe-php-*/*) continue ;;
+            esac
+            echo "Checking $file ..."
+            if ! php -l "$file"; then
+              FAILED=1
+            fi
+          done < <(find . -name '*.php' -not -path './vendor/*' -print0)
+          exit $FAILED
+
+      - name: Security sanity checks
+        run: |
+          set -e
+          # Fail if any real secrets are committed
+          if grep -rn --include='*.php' -E "(sk_live_|rk_live_)" . ; then
+            echo "::error::Live Stripe secret keys found in the codebase!"
+            exit 1
+          fi
+          if grep -rn --include='*.php' -E "password\s*=\s*['\"][^'\"]+['\"]" config.php ; then
+            echo "::error::Hardcoded database password found in config.php!"
+            exit 1
+          fi
+          # .env must never be committed
+          if [ -f .env ]; then
+            echo "::error::.env file is committed to the repository!"
+            exit 1
+          fi
+          echo "Security checks passed."
+
+      - name: Verify required production files exist
+        run: |
+          set -e
+          for f in .htaccess DEPLOY_SSL.md backup_db.php totp.php two-factor-api.php; do
+            if [ ! -f "$f" ]; then
+              echo "::error::Missing required file: $f"
+              exit 1
+            fi
+          done
+          echo "All production files present."
+
+  deploy:
+    name: Deploy to Production
+    runs-on: ubuntu-latest
+    needs: lint
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    environment: production
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Deploy over SSH
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_KEY }}
+          script: |
+            set -e
+            cd ${{ secrets.DEPLOY_PATH }}
+
+            # 1. Pull the latest code
+            git pull origin main
+
+            # 2. Run database migrations (idempotent — safe to re-run)
+            php update_db_schema.php
+
+            # 3. Run a database backup before going live with new code
+            php backup_db.php
+
+            # 4. Reload PHP-FPM to pick up changes
+            sudo systemctl reload php8.2-fpm || true
+
+            echo "Deployment complete at $(date)"

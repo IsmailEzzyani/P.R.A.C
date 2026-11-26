@@ -1,0 +1,18 @@
+**One-sentence main idea:**  
+*Prac lets you pay anywhere in the world using whatever currency you already hold, eliminating the need for physical or digital currency conversion at the point of sale.*
+
+**Core principles of your application:**
+
+1. **Multi-currency wallet** – Users can hold multiple currencies (USD, EUR, MAD, etc.) in one app without pre-converting them.
+
+2. **Real-time, invisible conversion** – When you’re in Morocco and want to pay 100 dirhams, the app automatically deducts the equivalent value from your available USD (or any chosen base currency) using live exchange rates – but you never see a separate “convert” step.
+
+3. **Merchant gets local currency** – The shopkeeper in Morocco receives dirhams. You pay in dirhams too, but your funds are taken from your dollar balance without a manual exchange.
+
+4. **No physical exchange kiosks or bank visits** – The app replaces the need to find an exchange office or withdraw local cash.
+
+**Key advantage over current systems:**  
+Today, if you have dollars and want to spend in dirhams, you either exchange cash physically or use a card that does the conversion behind the scenes (often with hidden fees and poor rates). Your app makes the experience *feel* like you’re paying directly in your own currency, while the merchant gets theirs – frictionless and borderless.
+
+**Potential name for the concept in your application:**  
+*“Spend any currency, anywhere – without converting first.”*

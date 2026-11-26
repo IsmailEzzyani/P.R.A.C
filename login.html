@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PRAC — Login</title>
+    <link rel="stylesheet" href="assets/css/style.css?v=2026">
+</head>
+
+<body>
+    <div class="auth-container">
+        <div class="auth-card">
+            <a href="index.php" class="auth-logo">
+                <div class="auth-logo-mark">P</div>
+                <h1>PRAC</h1>
+            </a>
+
+            <h2 class="auth-title" data-i18n="auth.login.title">Welcome back</h2>
+            <p class="auth-subtitle" data-i18n="auth.login.subtitle">Sign in to your PRAC account</p>
+
+            <div class="error-message" id="errorMessage">Invalid username or password</div>
+            <div class="success-message" id="successMessage" style="display:none; color: var(--accent1); margin-bottom: 20px; text-align: center; border: 1px solid var(--accent1); padding: 10px; border-radius: 8px; background: rgba(155, 89, 245, 0.1);"></div>
+
+            <form id="loginForm">
+                <div class="form-group">
+                    <label class="form-label" data-i18n="auth.login.emailLabel">Username or email</label>
+                    <input type="text" class="form-input" id="email" data-i18n-placeholder="auth.login.emailPlaceholder"
+                        placeholder="Enter your email" required minlength="3" maxlength="255">
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" data-i18n="auth.login.passwordLabel">Password</label>
+                    <div style="position: relative;">
+                        <input type="password" class="form-input" id="password"
+                            data-i18n-placeholder="auth.login.passwordPlaceholder" placeholder="Enter your password"
+                            required minlength="6" maxlength="255" style="padding-right: 44px;">
+                        <button type="button" onclick="togglePassword('password', this)"
+                            style="position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; font-size: 16px;">👁</button>
+                    </div>
+                </div>
+
+                <div class="checkbox-group">
+                    <input type="checkbox" id="remember">
+                    <label for="remember" data-i18n="auth.login.rememberMe">Remember me</label>
+                </div>
+
+                <button type="submit" class="btn-auth" data-i18n="auth.login.submit">Sign in</button>
+            </form>
+
+            <!-- Two-Factor Authentication (2FA) code prompt — shown after password OK -->
+            <form id="twoFactorForm" style="display: none;">
+                <div class="form-group" style="text-align: center; margin-bottom: 16px;">
+                    <div style="font-size: 40px; margin-bottom: 8px;">🔐</div>
+                    <div style="color: var(--muted); font-size: 14px;">
+                        Enter the 6-digit code from your authenticator app
+                    </div>
+                </div>
+                <div class="form-group">
+                    <input type="text" class="form-input" id="twoFactorCode"
+                        placeholder="000000" inputmode="numeric" autocomplete="one-time-code"
+                        pattern="[0-9]{6}" maxlength="6" minlength="6" required
+                        style="text-align: center; font-size: 24px; letter-spacing: 12px; font-family: monospace;">
+                </div>
+                <button type="submit" class="btn-auth">Verify Code</button>
+                <button type="button" class="btn-auth" id="cancel2faBtn"
+                    style="background: none; border: 1px solid var(--muted); color: var(--muted); margin-top: 10px;">
+                    Cancel
+                </button>
+            </form>
+
+            <div class="auth-links">
+                <a href="forgot-password.html" data-i18n="auth.login.forgotPassword">Forgot password?</a><br><br>
+                <span data-i18n="auth.login.noAccount">Don't have an account?</span> <a href="signup.html"
+                    data-i18n="auth.login.signupLink">Sign up</a>
+            </div>
+        </div>
+    </div>
+
+    <script src="assets/js/main.js"></script>
+    <script>
+        let csrfToken = '';
+
+        // Debug element
+        const debugStatus = document.createElement('div');
+        debugStatus.style.color = 'white';
+        debugStatus.style.textAlign = 'center';
+        debugStatus.style.marginTop = '10px';
+        debugStatus.style.fontSize = '12px';
+        debugStatus.id = 'debugStatus';
+        document.querySelector('.auth-card').appendChild(debugStatus);
+
+        function updateDebug(msg) {
+            debugStatus.textContent = msg;
+            console.log(msg);
+        }
+
+        // Fetch CSRF token on load
+        async function fetchCsrfToken() {
+            updateDebug('Fetching CSRF token...');
+            try {
+                const response = await fetch('get-csrf-token.php');
+                const text = await response.text();
+                console.log('Token response:', text);
+
+                try {
+                    const data = JSON.parse(text);
+                    if (data.success) {
+                        csrfToken = data.csrf_token;
+                        updateDebug('Token loaded: ' + csrfToken.substring(0, 10) + '...');
+                    } else {
+                        updateDebug('Token error: ' + (data.message || 'Unknown error'));
+                    }
+                } catch (e) {
+                    updateDebug('Token parse error: ' + text.substring(0, 50));
+                }
+            } catch (error) {
+                console.error('Error fetching CSRF token:', error);
+                updateDebug('Token fetch error: ' + error.message);
+            }
+        }
+
+        // Login form handler with backend integration
+        document.getElementById('loginForm').addEventListener('submit', async function (e) {
+            e.preventDefault();
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const errorElement = document.getElementById('errorMessage');
+            const remember = document.getElementById('remember').checked;
+
+            errorElement.style.display = 'none';
+
+            // Simple frontend validation
+            if (!email || !password) {
+                errorElement.textContent = 'Please fill in all fields';
+                errorElement.style.display = 'block';
+                return;
+            }
+
+            try {
+                // Show loading state
+                const submitBtn = this.querySelector('button[type="submit"]');
+                const originalText = submitBtn.textContent;
+                submitBtn.textContent = 'Signing in...';
+                submitBtn.disabled = true;
+
+                // Send login request to PHP backend
+                const response = await fetch('login.php', {
+                    method: 'POST',
+                    credentials: 'include',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        email: email,
+                        password: password,
+                        csrf_token: csrfToken
+                    })
+                });
+
+                const rawText = await response.text();
+                let data;
+                try {
+                    data = JSON.parse(rawText);
+                } catch (e) {
+                    console.error('JSON Parse Error:', e);
+                    console.log('Raw Response:', rawText);
+                    throw new Error('Server returned invalid JSON: ' + rawText.substring(0, 100));
+                }
+
+                if (data.success) {
+                    finishLogin(data, remember);
+                } else if (data.requires_2fa) {
+                    // Password OK — switch to the 2FA code prompt
+                    document.getElementById('loginForm').style.display = 'none';
+                    document.getElementById('twoFactorForm').style.display = 'block';
+                    errorElement.textContent = data.message || 'Enter your 2FA code';
+                    errorElement.style.display = 'block';
+                    document.getElementById('twoFactorCode').focus();
+                    submitBtn.textContent = originalText;
+                    submitBtn.disabled = false;
+                    updateDebug('2FA required — waiting for code');
+                } else {
+                    errorElement.textContent = data.message || 'Login failed';
+                    errorElement.style.display = 'block';
+                    submitBtn.textContent = originalText;
+                    submitBtn.disabled = false;
+
+                    // Refresh token on failure
+                    fetchCsrfToken();
+                }
+
+            } catch (error) {
+                console.error('Login error:', error);
+                errorElement.textContent = 'Error: ' + error.message;
+                errorElement.style.display = 'block';
+
+                const submitBtn = this.querySelector('button[type="submit"]');
+                submitBtn.textContent = originalText;
+                submitBtn.disabled = false;
+            }
+        });
+
+        // Shared: save user data and redirect after a successful login (with or without 2FA)
+        function finishLogin(data, remember) {
+            const userData = {
+                loggedIn: true,
+                ...data.user
+            };
+            localStorage.setItem('prac_user', JSON.stringify(userData));
+
+            const email = document.getElementById('email').value;
+            if (remember) {
+                localStorage.setItem('prac_remember', email);
+            } else {
+                localStorage.removeItem('prac_remember');
+            }
+
+            if (data.user.is_admin) {
+                window.location.href = 'admin.html';
+            } else {
+                window.location.href = 'dashboard.html';
+            }
+        }
+
+        // 2FA code form handler — completes the login started by login.php
+        document.getElementById('twoFactorForm').addEventListener('submit', async function (e) {
+            e.preventDefault();
+            const code = document.getElementById('twoFactorCode').value.trim();
+            const errorElement = document.getElementById('errorMessage');
+            errorElement.style.display = 'none';
+
+            if (!/^\d{6}$/.test(code)) {
+                errorElement.textContent = 'Please enter a valid 6-digit code';
+                errorElement.style.display = 'block';
+                return;
+            }
+
+            try {
+                const submitBtn = this.querySelector('button[type="submit"]');
+                const originalText = submitBtn.textContent;
+                submitBtn.textContent = 'Verifying...';
+                submitBtn.disabled = true;
+
+                const response = await fetch('login.php?step=verify_2fa', {
+                    method: 'POST',
+                    credentials: 'include',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ code: code, csrf_token: csrfToken })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    finishLogin(data, document.getElementById('remember').checked);
+                } else {
+                    errorElement.textContent = data.message || 'Verification failed';
+                    errorElement.style.display = 'block';
+                    document.getElementById('twoFactorCode').value = '';
+                    document.getElementById('twoFactorCode').focus();
+                    submitBtn.textContent = originalText;
+                    submitBtn.disabled = false;
+                    fetchCsrfToken();
+                }
+            } catch (error) {
+                console.error('2FA error:', error);
+                errorElement.textContent = 'Error: ' + error.message;
+                errorElement.style.display = 'block';
+                const submitBtn = this.querySelector('button[type="submit"]');
+                submitBtn.textContent = 'Verify Code';
+                submitBtn.disabled = false;
+            }
+        });
+
+        // Cancel 2FA and go back to the password form
+        document.getElementById('cancel2faBtn').addEventListener('click', function () {
+            document.getElementById('twoFactorForm').style.display = 'none';
+            document.getElementById('loginForm').style.display = 'block';
+            document.getElementById('errorMessage').style.display = 'none';
+            document.getElementById('twoFactorCode').value = '';
+        });
+
+        // Auto-fill remember me email
+        window.addEventListener('load', function () {
+            fetchCsrfToken(); // Get token immediately
+
+            const rememberedEmail = localStorage.getItem('prac_remember');
+            if (rememberedEmail) {
+                document.getElementById('email').value = rememberedEmail;
+                document.getElementById('remember').checked = true;
+            }
+
+            // Check for verification success in URL
+            const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.get('verified') === 'true') {
+                const successMsg = document.getElementById('successMessage');
+                if (successMsg) {
+                    successMsg.textContent = 'Email verified successfully! You can now log in.';
+                    successMsg.style.display = 'block';
+                }
+            }
+
+            // Demo credentials hint
+            console.log('Demo credentials:');
+            console.log('Ismail Admin: ismail.ezzyani.03@gmail.com / ismail2003');
+            console.log('Admin: admin@prac.com / demo123');
+            console.log('User: user@example.com / demo123');
+        });
+    </script>
+</body>
+
+</html>

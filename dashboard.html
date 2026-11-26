@@ -1,0 +1,1347 @@
+<html>
+
+<head>
+    <meta charset="UTF-8">
+
+
+    <title>PRAC — Dashboard</title>
+    <link rel="stylesheet" href="assets/css/style.css?v=2026">
+    <script src="assets/js/currency-selector.js?v=99"></script>
+    <script src="assets/js/main.js?v=99"></script>
+</head>
+
+<body>
+    <!-- Navigation -->
+    <header class="nav">
+        <div class="container nav-inner">
+            <a class="logo" href="dashboard.html">
+                <div class="logo-mark">P</div>
+                <div class="logo-text">PRAC</div>
+            </a>
+            <button id="menuBtn" class="menu-btn">☰</button>
+
+            <nav class="main-nav" id="mainNav">
+                <a href="rates.html">Rates</a>
+                <a href="dashboard.html" class="active">Dashboard</a>
+                <a href="admin.html" id="adminLink" class="btn ghost"
+                    style="display: none; margin-right: 12px; padding: 8px 16px; font-size: 14px;">Admin Panel</a>
+                <span style="color: var(--muted); font-size: 14px;" id="userWelcome">User</span>
+                <span id="navRibBadge"
+                    style="display:none; font-size: 11px; color: var(--muted); font-family: monospace; letter-spacing: .5px;"></span>
+                <a class="btn ghost" href="logout.php" id="logoutBtn">Log out</a>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Dashboard Header -->
+    <div class="dashboard-header">
+        <div class="container">
+            <h1>User Dashboard</h1>
+            <p class="subtitle">Manage your balance, send money, and track transactions</p>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- Stats -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div style="color: var(--muted); font-size: 14px;">Total Balance</div>
+                <div class="stat-number" id="totalBalance">...</div>
+                <div style="font-size: 12px;" id="todayChange">...</div>
+            </div>
+            <div class="stat-card">
+                <div style="color: var(--muted); font-size: 14px;">This Month</div>
+                <div class="stat-number" id="monthlySpent">...</div>
+                <div style="color: var(--muted); font-size: 12px;">Total spent</div>
+            </div>
+            <div class="stat-card">
+                <div style="color: var(--muted); font-size: 14px;">Transactions</div>
+                <div class="stat-number" id="transactionCount">...</div>
+                <div style="color: var(--muted); font-size: 12px;">Last 30 days</div>
+            </div>
+            <div class="stat-card">
+                <div style="color: var(--muted); font-size: 14px;">Savings Goal</div>
+                <div class="stat-number" id="savingsPercent">0%</div>
+                <div style="color: var(--muted); font-size: 12px;" id="savingsAmount">$0/$10,000</div>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="content-grid">
+            <!-- Left Column -->
+            <div>
+                <!-- Wallet Card -->
+                <div class="wallet-card">
+                    <div class="wallet-header">
+                        <div>
+                            <div class="wallet-title">Primary Wallet</div>
+                            <div style="color: var(--muted); font-size: 14px;">USD • Available balance</div>
+                        </div>
+                        <button class="btn primary" onclick="openSendModal()">Send Money</button>
+                    </div>
+
+                    <div class="wallet-balance" id="mainBalance">...</div>
+
+                    <!-- RIB Display Card -->
+                    <div id="ribDisplayBlock"
+                        style="margin: 16px 0 8px 0; padding: 14px 18px; background: rgba(0,0,0,0.25); border-radius: 12px; border: 1px solid rgba(255,255,255,0.08);">
+                        <div
+                            style="font-size: 12px; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 1px;">
+                            🏦 Your Bank RIB</div>
+                        <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+                            <span id="ribDisplay"
+                                style="font-family: monospace; font-size: 17px; font-weight: 600; letter-spacing: 2px; color: var(--accent1); word-break: break-all;">Loading...</span>
+                            <button onclick="copyRib()" title="Copy RIB"
+                                style="background: rgba(130,80,255,0.13); border: 1px solid rgba(130,80,255,0.3); color: var(--accent1); border-radius: 8px; padding: 5px 12px; font-size: 12px; cursor: pointer; transition: background 0.2s;"
+                                id="copyRibBtn">📋 Copy</button>
+                        </div>
+                        <div style="font-size: 11px; color: var(--muted); margin-top: 6px;">Share this 24-digit RIB with
+                            senders to receive money securely.</div>
+                    </div>
+
+                    <!-- Dynamic Balances Grid -->
+                    <div id="dynamicBalances" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 16px; margin-top: 20px;">
+                        <!-- Populate dynamically via JS -->
+                    </div>
+
+                    <!-- Quick Actions -->
+                    <div class="quick-actions">
+                        <div class="action-btn" onclick="openConvertModal()">
+                            <span class="action-icon">💱</span>
+                            <div style="font-size: 14px; font-weight: 600;">Convert</div>
+                        </div>
+                        <div class="action-btn" onclick="requestMoney()">
+                            <span class="action-icon">📥</span>
+                            <div style="font-size: 14px; font-weight: 600;">Request</div>
+                        </div>
+                        <div class="action-btn" onclick="viewAnalytics()">
+                            <span class="action-icon">📊</span>
+                            <div style="font-size: 14px; font-weight: 600;">Analytics</div>
+                        </div>
+                        <div class="action-btn" onclick="window.location.href='profil.html'">
+                            <span class="action-icon">👤</span>
+                            <div style="font-size: 14px; font-weight: 600;">Profile</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Recent Transactions -->
+                <div class="wallet-card">
+                    <div class="wallet-header">
+                        <div class="wallet-title">Recent Transactions</div>
+                        <button class="btn ghost" onclick="viewAllTransactions()">View All</button>
+                    </div>
+
+                    <!-- Filter Section -->
+                    <div class="filter-section"
+                        style="padding: 15px; border-bottom: 1px solid rgba(255,255,255,0.05); display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+                        <input type="text" id="filterSearch" placeholder="Search..." class="form-input"
+                            style="width: auto; flex-grow: 1; padding: 8px 12px; font-size: 14px;">
+
+                        <select id="filterType" class="form-input"
+                            style="width: auto; padding: 8px 12px; font-size: 14px;">
+                            <option value="all">All Types</option>
+                            <option value="send">Sent</option>
+                            <option value="receive">Received</option>
+                            <option value="convert">Converted</option>
+                        </select>
+
+                        <input type="date" id="filterStartDate" class="form-input"
+                            style="width: auto; padding: 8px 12px; font-size: 14px;">
+                        <span style="color: var(--muted);">-</span>
+                        <input type="date" id="filterEndDate" class="form-input"
+                            style="width: auto; padding: 8px 12px; font-size: 14px;">
+
+                        <button class="btn primary" onclick="applyFilters()"
+                            style="padding: 8px 16px; font-size: 14px;">Filter</button>
+                        <button class="btn ghost" onclick="clearFilters()"
+                            style="padding: 8px 16px; font-size: 14px;">Clear</button>
+                    </div>
+
+                    <table class="transactions-table">
+                        <thead>
+                            <tr>
+                                <th>Description</th>
+                                <th>Recipient RIB</th>
+                                <th>Amount</th>
+                                <th>Date</th>
+                            </tr>
+                        </thead>
+                        <tbody id="transactionsBody">
+                            <!-- Transactions will be loaded here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Right Column (Sidebar) -->
+            <div>
+                <!-- Exchange Rates -->
+                <div class="sidebar-card">
+                    <div class="sidebar-title">Exchange Rates</div>
+                    <div
+                        style="display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,0.05);">
+                        <span>USD → EUR</span>
+                        <span style="font-weight: 600; color: var(--success);">0.93</span>
+                    </div>
+                    <div
+                        style="display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,0.05);">
+                        <div>© 2024 PRAC · <a href="#" style="color: var(--muted); text-decoration: none;">Security</a>
+                            · <a href="#" style="color: var(--muted); text-decoration: none;">Support</a> · <a
+                                href="rates.html" style="color: var(--muted); text-decoration: none;">Rates</a></div>
+                    </div>
+                </div>
+
+                <!-- 🔥 CHATBOT -->
+                <div class="chatbot-container">
+                    <button class="chatbot-button" onclick="toggleChatbot()">
+                        🤖
+                    </button>
+                    <div class="chatbot-window" id="chatbotWindow">
+                        <div class="chatbot-header">
+                            <div>
+                                <h3>PRAC AI Assistant</h3>
+                                <div class="chatbot-status">Online • Ready to help</div>
+                            </div>
+                            <button class="clear-history-btn" onclick="clearChatHistory()"
+                                title="Clear chat history">🗑️
+                                Clear</button>
+                        </div>
+                        <div class="chatbot-messages" id="chatMessages">
+                            <!-- Messages will be added here by JavaScript -->
+                        </div>
+                        <div class="chatbot-input">
+                            <input type="text" id="chatInput"
+                                placeholder="Ask about your balance, send money, or get help..." autocomplete="off">
+                            <button onclick="sendMessage()">Send</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Send Money Modal - Step 1: Enter Recipient & Amount -->
+                <div class="modal" id="sendModal">
+                    <div class="modal-content">
+                        <button class="close-modal" onclick="closeSendModal()">&times;</button>
+                        <h3
+                            style="margin-bottom: 6px; background: linear-gradient(90deg, var(--accent1), var(--danger)); -webkit-background-clip: text; background-clip: text; color: transparent;">
+                            Send Money</h3>
+                        <div id="sendStep1">
+                            <p style="color:var(--muted); font-size:13px; margin-bottom:18px;">Step 1 of 2 — Enter
+                                recipient & amount</p>
+                            
+                            <!-- Destination Type Selector -->
+                            <div style="display: flex; gap: 8px; margin-bottom: 20px; background: rgba(0,0,0,0.2); padding: 4px; border-radius: 12px;">
+                                <button type="button" id="typeWalletBtn" class="btn primary" style="flex: 1; border-radius: 10px; font-size: 13px; padding: 10px;" onclick="setSendType('wallet')">PRAC Wallet</button>
+                                <button type="button" id="typeBankBtn" class="btn ghost" style="flex: 1; border-radius: 10px; font-size: 13px; padding: 10px;" onclick="setSendType('bank')">Bank Account</button>
+                            </div>
+
+                            <input type="hidden" id="destinationType" value="wallet">
+
+                            <!-- Wallet Recipient View -->
+                            <div class="form-group" id="walletRecipientGroup">
+                                <label class="form-label">Recipient RIB</label>
+                                <input type="text" id="sendRecipient" class="form-input" placeholder="Enter 24-digit RIB"
+                                    autocomplete="off">
+                                <div id="recipientInfo"
+                                    style="display:none; margin-top:10px; padding:12px 14px; background:rgba(0,255,150,0.06); border:1px solid rgba(0,255,150,0.18); border-radius:10px;">
+                                    <div style="font-size:13px; color:var(--success);">✓ Recipient Found</div>
+                                    <div style="font-size:14px; font-weight:600; margin:4px 0;" id="recipientName">
+                                    </div>
+                                    <div style="font-size:12px; color:var(--muted); font-family:monospace; letter-spacing:1px;"
+                                        id="recipientRibDisplay"></div>
+                                </div>
+                                <div id="recipientError"
+                                    style="display:none; margin-top:8px; font-size:12px; color:var(--danger);"></div>
+                            </div>
+
+                            <!-- Bank Recipient View -->
+                            <div class="form-group" id="bankRecipientGroup" style="display: none;">
+                                <label class="form-label">IBAN / RIB</label>
+                                <input type="text" id="sendBankIban" class="form-input" placeholder="FR76 1234 5678 ..." autocomplete="off">
+                                <div style="font-size: 11px; color: var(--muted); margin-top: 6px;">For external transfers, enter the full IBAN or 24-digit RIB.</div>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Amount</label>
+                                <input type="number" id="sendAmount" class="form-input" placeholder="0.00" step="0.01"
+                                    min="0.01" max="1000000">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Currency</label>
+                                <select id="sendCurrency" class="form-input currency-select">
+                                    <option value="USD">USD</option>
+                                    <option value="EUR">EUR</option>
+                                    <option value="GBP">GBP</option>
+                                </select>
+                            </div>
+                            <button id="sendStep1Btn" class="btn primary" style="width:100%;"
+                                onclick="goToSendConfirm()">Continue</button>
+                        </div>
+
+                        <!-- Step 2: Confirm Transfer -->
+                        <div id="sendStep2" style="display:none;">
+                            <p style="color:var(--muted); font-size:13px; margin-bottom:18px;">Step 2 of 2 — Confirm
+                                transfer</p>
+                            <div
+                                style="background:rgba(0,0,0,0.25); border-radius:12px; padding:18px; border:1px solid rgba(255,255,255,0.08); margin-bottom:20px;">
+                                <div
+                                    style="display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid rgba(255,255,255,0.05);">
+                                    <span style="color:var(--muted);">Recipient</span><span id="confirmRecipientName"
+                                        style="font-weight:600;"></span></div>
+                                <div
+                                    style="display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid rgba(255,255,255,0.05);">
+                                    <span style="color:var(--muted);">RIB</span><span id="confirmRib"
+                                        style="font-family:monospace; font-size:12px; color:var(--accent1);"></span>
+                                </div>
+                                <div
+                                    style="display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid rgba(255,255,255,0.05);">
+                                    <span style="color:var(--muted);">Amount</span><span id="confirmAmount"
+                                        style="font-weight:600; color:var(--danger);"></span></div>
+                                <div
+                                    style="display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid rgba(255,255,255,0.05);">
+                                    <span style="color:var(--muted);">Fee (1%)</span><span id="confirmFee"
+                                        style="color:var(--warning);"></span></div>
+                                <div
+                                    style="display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid rgba(255,255,255,0.05);">
+                                    <span style="color:var(--muted);">Total</span><span id="confirmTotal"
+                                        style="font-weight:700; color:var(--danger);"></span></div>
+                                <div style="display:flex; justify-content:space-between; padding:8px 0;">
+                                    <span style="color:var(--muted);">Status</span><span style="color:var(--success);">✓
+                                        RIB Verified</span></div>
+                            </div>
+                            <div style="margin-bottom: 16px; padding: 12px; background: rgba(255, 180, 0, 0.1); border: 1px solid rgba(255, 180, 0, 0.3); border-radius: 8px;">
+                                <label style="display: flex; align-items: center; gap: 10px; cursor: pointer;">
+                                    <input type="checkbox" id="confirmCheckbox" style="width: 18px; height: 18px; accent-color: var(--accent1);">
+                                    <span style="font-size: 13px; color: var(--warning);">I confirm this transaction</span>
+                                </label>
+                            </div>
+                            <div style="display:flex; gap:10px;">
+                                <button class="btn ghost" style="flex:1;" onclick="backToSendStep1()">← Back</button>
+                                <button id="confirmSendBtn" class="btn primary" style="flex:2;" onclick="submitSend()">✔
+                                    Confirm &amp; Send</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <!-- Deposit/Request Modal -->
+                <div class="modal" id="depositModal">
+                    <div class="modal-content">
+                        <button class="close-modal" onclick="closeDepositModal()">&times;</button>
+                        <h3
+                            style="margin-bottom: 20px; background: linear-gradient(90deg, var(--accent1), var(--danger)); -webkit-background-clip: text; background-clip: text; color: transparent;">
+                            Add Funds Securely</h3>
+                        <form id="depositForm">
+                            <div class="form-group">
+                                <label class="form-label">Amount</label>
+                                <input type="number" id="depositAmount" class="form-input" placeholder="0.00" required
+                                    step="0.01" min="1.00" max="1000000">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Currency</label>
+                                <select id="depositCurrency" class="form-input currency-select">
+                                    <option value="USD">USD</option>
+                                    <option value="EUR">EUR</option>
+                                    <option value="GBP">GBP</option>
+                                </select>
+                            </div>
+                            <button type="submit" class="btn primary" style="width: 100%;">Proceed to Payment</button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Convert Modal -->
+                <div class="modal" id="convertModal">
+                    <div class="modal-content">
+                        <button class="close-modal" onclick="closeConvertModal()">&times;</button>
+                        <h3
+                            style="margin-bottom: 20px; background: linear-gradient(90deg, var(--accent1), var(--danger)); -webkit-background-clip: text; background-clip: text; color: transparent;">
+                            Convert Currency</h3>
+                        <form id="convertForm">
+                            <div class="form-group">
+                                <label class="form-label">From</label>
+                                <select id="convertFrom" class="form-input currency-select">
+                                    <option value="USD">USD</option>
+                                    <option value="EUR">EUR</option>
+                                    <option value="GBP">GBP</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">To</label>
+                                <select id="convertTo" class="form-input currency-select">
+                                    <option value="EUR">EUR</option>
+                                    <option value="GBP">GBP</option>
+                                    <option value="USD">USD</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Amount</label>
+                                <input type="number" id="convertAmount" class="form-input" placeholder="0.00" required
+                                    step="0.01" min="0.01" max="1000000">
+                            </div>
+                            <button type="submit" class="btn primary" style="width: 100%;">Convert</button>
+                        </form>
+                    </div>
+                </div>
+
+
+                <script>
+                    let csrfToken = '';
+
+                    async function fetchCsrfToken() {
+                        try {
+                            const response = await fetch('get-csrf-token.php');
+                            const text = await response.text();
+                            const data = JSON.parse(text);
+                            if (data.success) {
+                                csrfToken = data.csrf_token;
+                            }
+                        } catch (error) {
+                            console.error('Error fetching CSRF token:', error);
+                        }
+                    }
+
+                    // Check authentication
+                    window.addEventListener('load', async function () {
+                        await fetchCsrfToken();
+                        const user = localStorage.getItem('prac_user');
+                        if (!user) {
+                            window.location.href = 'login.html';
+                            return;
+                        }
+
+                        // Fetch fresh data from server to ensure everything is in sync (including RIB)
+                        try {
+                            const response = await fetch('profile-api.php?action=get_profile', { credentials: 'include' });
+                            const data = await response.json();
+                            if (data.success) {
+                                localStorage.setItem('prac_user', JSON.stringify(data.user));
+                            }
+                        } catch (err) {
+                            console.error('Error fetching fresh user data:', err);
+                        }
+
+                        const userData = JSON.parse(localStorage.getItem('prac_user'));
+
+                        // Update welcome message
+                        const welcomeEl = document.getElementById('userWelcome');
+                        welcomeEl.textContent = `Welcome, ${userData.username || 'User'}!`;
+                        welcomeEl.style.background = 'linear-gradient(90deg, var(--accent1), var(--danger))';
+                        welcomeEl.style.webkitBackgroundClip = 'text';
+                        welcomeEl.style.backgroundClip = 'text';
+                        welcomeEl.style.color = 'transparent';
+
+                        // Show admin link if user is admin
+                        if (userData.is_admin) {
+                            document.getElementById('adminLink').style.display = 'inline-block';
+                        }
+
+                        // Load real data
+                        await loadDashboardData();
+                        
+                        // Initialize searchable currency selectors
+                        if (typeof initCurrencySelectors === 'function') {
+                            initCurrencySelectors();
+                        }
+
+                        // Initialize chatbot with welcome message (only if no history exists)
+                        setTimeout(() => {
+                            const saved = localStorage.getItem(CHAT_HISTORY_KEY);
+                            if (!saved || JSON.parse(saved).length === 0) {
+                                addBotMessage(`Hello ${userData.username || 'there'}! 👋 I'm your PRAC AI assistant. I can help you with:`);
+                                addQuickReplies([
+                                    'Check my balance',
+                                    'Send money',
+                                    'View exchange rates',
+                                    'Convert currency',
+                                    'Recent transactions',
+                                    'Help with account'
+                                ]);
+                            }
+                        }, 1000);
+
+                        // Handle direct payment via URL (e.g. from QR scan)
+                        const urlParams = new URLSearchParams(window.location.search);
+                        const sendToRib = urlParams.get('sendTo');
+                        if (sendToRib && /^\d{24}$/.test(sendToRib)) {
+                            // Clean URL
+                            window.history.replaceState({}, document.title, window.location.pathname);
+                            
+                            // Open modal and pre-fill
+                            openSendModal();
+                            lookupRecipientByRib(sendToRib);
+                        }
+                    });
+
+                    // 🔥 CHATBOT FUNCTIONALITY
+                    let chatHistory = [];
+                    let chatHistoryLoaded = false;
+                    const MAX_HISTORY_MESSAGES = 100;
+                    const CHAT_HISTORY_KEY = 'prac_chat_history';
+
+                    // Load chat history from localStorage
+                    function loadChatHistory() {
+                        try {
+                            const saved = localStorage.getItem(CHAT_HISTORY_KEY);
+                            if (saved) {
+                                chatHistory = JSON.parse(saved);
+                                // Display all saved messages
+                                const messagesDiv = document.getElementById('chatMessages');
+                                messagesDiv.innerHTML = ''; // Clear any existing messages
+                                chatHistory.forEach(msg => {
+                                    const messageDiv = document.createElement('div');
+                                    messageDiv.className = `message ${msg.type}`;
+                                    messageDiv.innerHTML = msg.message;
+                                    messagesDiv.appendChild(messageDiv);
+                                });
+                                scrollToBottom();
+                                return true;
+                            }
+                        } catch (error) {
+                            console.error('Error loading chat history:', error);
+                        }
+                        return false;
+                    }
+
+                    // Save chat history to localStorage
+                    function saveChatHistory() {
+                        try {
+                            // Keep only last MAX_HISTORY_MESSAGES messages
+                            if (chatHistory.length > MAX_HISTORY_MESSAGES) {
+                                chatHistory = chatHistory.slice(-MAX_HISTORY_MESSAGES);
+                            }
+                            localStorage.setItem(CHAT_HISTORY_KEY, JSON.stringify(chatHistory));
+                        } catch (error) {
+                            console.error('Error saving chat history:', error);
+                        }
+                    }
+
+                    // Clear chat history
+                    function clearChatHistory() {
+                        if (confirm('Are you sure you want to clear your chat history? This cannot be undone.')) {
+                            chatHistory = [];
+                            localStorage.removeItem(CHAT_HISTORY_KEY);
+                            const messagesDiv = document.getElementById('chatMessages');
+                            messagesDiv.innerHTML = '';
+                            chatHistoryLoaded = false;
+                            // Show welcome message again
+                            const userData = JSON.parse(localStorage.getItem('prac_user'));
+                            setTimeout(() => {
+                                addBotMessage(`Hello ${userData.username || 'there'}! 👋 I'm your PRAC AI assistant. I can help you with:`);
+                                addQuickReplies([
+                                    'Check my balance',
+                                    'Send money',
+                                    'View exchange rates',
+                                    'Convert currency',
+                                    'Recent transactions',
+                                    'Help with account'
+                                ]);
+                            }, 300);
+                        }
+                    }
+
+                    function toggleChatbot() {
+                        console.log('[Chatbot] Toggle clicked');
+                        const chatbotWindow = document.getElementById('chatbotWindow');
+                        const chatbotButton = document.querySelector('.chatbot-button');
+
+                        chatbotWindow.classList.toggle('active');
+                        chatbotButton.classList.toggle('active');
+                        console.log('[Chatbot] Window active:', chatbotWindow.classList.contains('active'));
+
+                        if (chatbotWindow.classList.contains('active')) {
+                            // Load history only once when first opening
+                            if (!chatHistoryLoaded) {
+                                const hasHistory = loadChatHistory();
+                                chatHistoryLoaded = true;
+                                console.log('[Chatbot] History loaded:', hasHistory);
+                                // If no history, the welcome message will be shown by the initialization code
+                            }
+                            scrollToBottom();
+                        }
+                    }
+
+                    function addMessage(text, type) {
+                        const messagesDiv = document.getElementById('chatMessages');
+                        const messageDiv = document.createElement('div');
+                        messageDiv.className = `message ${type}`;
+                        messageDiv.innerHTML = text;
+                        messagesDiv.appendChild(messageDiv);
+
+                        // Save to history (but not quick replies or typing indicators)
+                        if (type === 'user' || type === 'bot') {
+                            chatHistory.push({
+                                type: type,
+                                message: text,
+                                timestamp: new Date().toISOString()
+                            });
+                            saveChatHistory();
+                        }
+
+                        scrollToBottom();
+                    }
+
+                    function addBotMessage(text) {
+                        addMessage(text, 'bot');
+                    }
+
+                    function addUserMessage(text) {
+                        addMessage(text, 'user');
+                    }
+
+                    function addTypingIndicator() {
+                        const messagesDiv = document.getElementById('chatMessages');
+                        const typingDiv = document.createElement('div');
+                        typingDiv.className = 'message bot typing';
+                        typingDiv.innerHTML = `
+                <div class="typing-dots">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </div>
+            `;
+                        messagesDiv.appendChild(typingDiv);
+                        scrollToBottom();
+                        return typingDiv;
+                    }
+
+                    function removeTypingIndicator(typingDiv) {
+                        typingDiv.remove();
+                    }
+
+                    function addQuickReplies(replies) {
+                        const messagesDiv = document.getElementById('chatMessages');
+                        const quickRepliesDiv = document.createElement('div');
+                        quickRepliesDiv.className = 'quick-replies';
+
+                        replies.forEach(reply => {
+                            const button = document.createElement('button');
+                            button.className = 'quick-reply';
+                            button.textContent = reply;
+                            button.onclick = () => {
+                                addUserMessage(reply);
+                                handleChatbotResponse(reply);
+                            };
+                            quickRepliesDiv.appendChild(button);
+                        });
+
+                        messagesDiv.appendChild(quickRepliesDiv);
+                        scrollToBottom();
+                    }
+
+                    function scrollToBottom() {
+                        const messagesDiv = document.getElementById('chatMessages');
+                        messagesDiv.scrollTop = messagesDiv.scrollHeight;
+                    }
+
+                    function sendMessage() {
+                        const input = document.getElementById('chatInput');
+                        const message = input.value.trim();
+
+                        if (!message) return;
+
+                        input.value = '';
+                        addUserMessage(message);
+
+                        // Simulate AI thinking
+                        const typingDiv = addTypingIndicator();
+
+                        setTimeout(() => {
+                            removeTypingIndicator(typingDiv);
+                            handleChatbotResponse(message);
+                        }, 1000 + Math.random() * 1000); // Random delay for realism
+                    }
+
+                    // Handle Enter key in chat input
+                    document.getElementById('chatInput').addEventListener('keypress', function (e) {
+                        if (e.key === 'Enter') {
+                            sendMessage();
+                        }
+                    });
+
+                    // 🔥 AI RESPONSE HANDLER
+                    function handleChatbotResponse(userMessage) {
+                        const message = userMessage.toLowerCase();
+                        let response = '';
+                        let quickReplies = [];
+
+                        // Balance-related queries
+                        if (message.includes('balance') || message.includes('how much') || message.includes('check')) {
+                            const userData = JSON.parse(localStorage.getItem('prac_user'));
+                            const usd = parseFloat(userData.wallet_usd || 0);
+                            const eur = parseFloat(userData.wallet_eur || 0);
+                            const gbp = parseFloat(userData.wallet_gbp || 0);
+                            const total = usd + (eur * 1.08) + (gbp * 1.27);
+
+                            response = `
+                    💰 Your current balances:<br><br>
+                    • <strong>USD:</strong> $${usd.toLocaleString('en-US', { minimumFractionDigits: 2 })}<br>
+                    • <strong>EUR:</strong> €${eur.toLocaleString('en-US', { minimumFractionDigits: 2 })}<br>
+                    • <strong>GBP:</strong> £${gbp.toLocaleString('en-US', { minimumFractionDigits: 2 })}<br><br>
+                    <strong>Total:</strong> $${total.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                `;
+                            quickReplies = ['Send money', 'Convert currency', 'Recent transactions', 'View rates'];
+                        }
+                        // Send money queries
+                        else if (message.includes('send') || message.includes('transfer') || message.includes('pay')) {
+                            response = `I can help you send money! 💸<br><br>You can either:<br>1. Click the "Send Money" button above<br>2. Or tell me the recipient and amount`;
+                            quickReplies = ['Send $100 to John', 'Transfer to mom', 'How to send?', 'Cancel'];
+                        }
+                        // Exchange rates
+                        else if (message.includes('rate') || message.includes('exchange') || message.includes('conversion')) {
+                            response = `📊 Current exchange rates:<br><br>
+                    • USD → EUR: 0.93<br>
+                    • USD → GBP: 0.79<br>
+                    • USD → MAD: 10.25<br>
+                    • EUR → USD: 1.08<br><br>
+                    <a href="rates.html" style="color: var(--accent1);">View all rates →</a>`;
+                            quickReplies = ['Convert currency', 'USD to EUR', 'MAD to USD', 'Check balance'];
+                        }
+                        // Convert currency
+                        else if (message.includes('convert')) {
+                            response = `💱 I can help you convert currency!<br><br>You can either:<br>1. Click the "Convert" button in Quick Actions<br>2. Or tell me what you want to convert (e.g., "Convert 100 USD to EUR")`;
+                            quickReplies = ['100 USD to EUR', '500 EUR to GBP', '1000 MAD to USD', 'View rates'];
+                        }
+                        // Recent transactions
+                        else if (message.includes('transaction') || message.includes('history') || message.includes('recent')) {
+                            response = `📝 Your recent transactions:<br><br>
+                    • <strong>Today:</strong> +$500.00 from John Doe<br>
+                    • <strong>Yesterday:</strong> -$85.50 Restaurant Payment<br>
+                    • <strong>2 days ago:</strong> Currency conversion €1,000 → $1,080<br>
+                    • <strong>3 days ago:</strong> -$15.99 Netflix<br><br>
+                    <em>Showing last 4 transactions</em>`;
+                            quickReplies = ['View all', 'Check balance', 'Send money', 'Export'];
+                        }
+                        // Help
+                        else if (message.includes('help') || message.includes('support') || message.includes('guide')) {
+                            response = `🛟 I'm here to help! I can assist with:<br><br>
+                • 💰 Checking your balance<br>
+                • 💸 Sending money to others<br>
+                • 📊 Viewing exchange rates<br>
+                • 💱 Converting currency<br>
+                • 📝 Transaction history<br>
+                • ⚙️ Account settings<br><br>
+                What would you like help with?`;
+                            quickReplies = ['Balance', 'Send money', 'Rates', 'Convert'];
+                        }
+                        // Greetings
+                        else if (message.includes('hello') || message.includes('hi') || message.includes('hey')) {
+                            const userData = JSON.parse(localStorage.getItem('prac_user'));
+                            response = `Hello ${userData.username || 'there'}! 👋 How can I help you today?`;
+                            quickReplies = ['Check balance', 'Send money', 'View rates', 'Help'];
+                        }
+                        // Default response
+                        else {
+                            response = `I understand you're asking about "${userMessage}". I can help you with:<br><br>
+                    • Account balances and transactions<br>
+                    • Sending and receiving money<br>
+                    • Currency exchange rates<br>
+                    • Currency conversion<br>
+                    • Account settings and security`;
+                            quickReplies = ['Check balance', 'Send money', 'View rates', 'Help'];
+                        }
+
+                        addBotMessage(response);
+                        if (quickReplies.length > 0) {
+                            addQuickReplies(quickReplies);
+                        }
+                    }
+
+                    // Modal functions
+                    function openSendModal() {
+                        // Reset to step 1
+                        document.getElementById('sendStep1').style.display = 'block';
+                        document.getElementById('sendStep2').style.display = 'none';
+                        document.getElementById('recipientInfo').style.display = 'none';
+                        document.getElementById('recipientError').style.display = 'none';
+                        document.getElementById('sendRecipient').value = '';
+                        document.getElementById('sendAmount').value = '';
+                        verifiedRecipientRib = null;
+                        document.getElementById('sendModal').style.display = 'flex';
+                    }
+
+                    function closeSendModal() {
+                        document.getElementById('sendModal').style.display = 'none';
+                    }
+
+                    function openConvertModal() {
+                        document.getElementById('convertModal').style.display = 'flex';
+                    }
+
+                    function closeConvertModal() {
+                        document.getElementById('convertModal').style.display = 'none';
+                    }
+
+                    // Deposit functions
+                    function requestMoney() {
+                        document.getElementById('depositModal').style.display = 'flex';
+                    }
+
+                    function closeDepositModal() {
+                        document.getElementById('depositModal').style.display = 'none';
+                    }
+
+                    function viewAnalytics() {
+                        window.location.href = 'analytics.html';
+                    }
+
+
+
+                    function viewAllTransactions() {
+                        alert('Viewing all transactions...');
+                    }
+
+                    // Logout
+                    document.getElementById('logoutBtn').addEventListener('click', function (e) {
+                        localStorage.removeItem('prac_user');
+                        // Allow natural navigation to logout.php
+                    });
+
+                    // Close modals when clicking outside
+                    window.onclick = function (event) {
+                        if (event.target.classList.contains('modal')) {
+                            event.target.style.display = 'none';
+                        }
+                    }
+
+                    // ── RIB copy helper ───────────────────────────────────
+                    function copyRib() {
+                        const rib = document.getElementById('ribDisplay').textContent.trim();
+                        if (!rib || rib === 'Loading...') return;
+                        navigator.clipboard.writeText(rib).then(() => {
+                            const btn = document.getElementById('copyRibBtn');
+                            const orig = btn.textContent;
+                            btn.textContent = '✅ Copied!';
+                            setTimeout(() => btn.textContent = orig, 2000);
+                        }).catch(() => {
+                            // Fallback for older browsers
+                            const ta = document.createElement('textarea');
+                            ta.value = rib;
+                            document.body.appendChild(ta);
+                            ta.select();
+                            document.execCommand('copy');
+                            document.body.removeChild(ta);
+                        });
+                    }
+
+                    // ── Recipient lookup for send modal ───────────────────
+                    let verifiedRecipientRib = null;
+                    let recipientLookupTimer = null;
+
+                    document.getElementById('sendRecipient').addEventListener('input', function () {
+                        clearTimeout(recipientLookupTimer);
+                        const v = this.value.trim().replace(/\s/g, ''); // Remove spaces
+                        document.getElementById('recipientInfo').style.display = 'none';
+                        document.getElementById('recipientError').style.display = 'none';
+                        verifiedRecipientRib = null;
+                        
+                        if (v.length < 10) return; // Wait for at least 10 characters for RIB lookup
+                        recipientLookupTimer = setTimeout(() => lookupRecipient(v), 500);
+                    });
+
+                    async function lookupRecipient(rib) {
+                        try {
+                            const res = await fetch('transaction-api.php?action=verify_rib', {
+                                method: 'POST',
+                                credentials: 'include',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ rib: rib, csrf_token: csrfToken })
+                            });
+                            const data = await res.json();
+                            const infoEl = document.getElementById('recipientInfo');
+                            const errEl = document.getElementById('recipientError');
+                            if (data.success) {
+                                verifiedRecipientRib = data.rib;
+                                document.getElementById('recipientName').textContent = data.full_name + ' (@' + data.username + ')';
+                                document.getElementById('recipientRibDisplay').textContent = 'RIB: ' + data.rib;
+                                infoEl.style.display = 'block';
+                                errEl.style.display = 'none';
+                            } else {
+                                verifiedRecipientRib = null;
+                                errEl.textContent = '✗ ' + data.message;
+                                errEl.style.display = 'block';
+                                infoEl.style.display = 'none';
+                            }
+                        } catch (e) { console.error('Lookup error:', e); }
+                    }
+
+                    async function lookupRecipientByRib(rib) {
+                        const input = document.getElementById('sendRecipient');
+                        const infoEl = document.getElementById('recipientInfo');
+                        const errEl = document.getElementById('recipientError');
+                        
+                        input.value = "Scanning RIB...";
+                        input.disabled = true;
+                        
+                        try {
+                            const res = await fetch('transaction-api.php?action=verify_rib', {
+                                method: 'POST',
+                                credentials: 'include',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ rib: rib, csrf_token: csrfToken })
+                            });
+                            const data = await res.json();
+                            
+                            input.disabled = false;
+                            
+                            if (data.success) {
+                                verifiedRecipientRib = data.rib;
+                                input.value = data.username;
+                                document.getElementById('recipientName').textContent = data.full_name + ' (@' + data.username + ')';
+                                document.getElementById('recipientRibDisplay').textContent = 'RIB: ' + data.rib;
+                                infoEl.style.display = 'block';
+                                errEl.style.display = 'none';
+                                
+                                // Focus on amount for faster flow
+                                document.getElementById('sendAmount').focus();
+                            } else {
+                                verifiedRecipientRib = null;
+                                input.value = '';
+                                errEl.textContent = '✗ ' + data.message;
+                                errEl.style.display = 'block';
+                                infoEl.style.display = 'none';
+                            }
+                        } catch (e) { 
+                            console.error('Lookup error:', e);
+                            input.disabled = false;
+                            input.value = '';
+                        }
+                    }
+
+                    function setSendType(type) {
+                        const walletBtn = document.getElementById('typeWalletBtn');
+                        const bankBtn = document.getElementById('typeBankBtn');
+                        const walletGroup = document.getElementById('walletRecipientGroup');
+                        const bankGroup = document.getElementById('bankRecipientGroup');
+                        const typeInput = document.getElementById('destinationType');
+
+                        typeInput.value = type;
+                        if (type === 'wallet') {
+                            walletBtn.className = 'btn primary';
+                            bankBtn.className = 'btn ghost';
+                            walletGroup.style.display = 'block';
+                            bankGroup.style.display = 'none';
+                        } else {
+                            walletBtn.className = 'btn ghost';
+                            bankBtn.className = 'btn primary';
+                            walletGroup.style.display = 'none';
+                            bankGroup.style.display = 'block';
+                        }
+                    }
+
+                    function goToSendConfirm() {
+                        const type = document.getElementById('destinationType').value;
+                        const amount = document.getElementById('sendAmount').value;
+                        const currency = document.getElementById('sendCurrency').value;
+                        const symbol = currency === 'USD' ? '$' : (currency === 'EUR' ? '€' : '£');
+
+                        if (!amount || parseFloat(amount) <= 0) { alert('Please enter a valid amount.'); return; }
+
+                        if (type === 'wallet') {
+                            const recipient = document.getElementById('sendRecipient').value.trim();
+                            if (!recipient) { alert('Please enter a recipient.'); return; }
+                            if (!verifiedRecipientRib) { alert('Please wait for recipient verification, or check the username.'); return; }
+
+                            document.getElementById('confirmRecipientName').textContent = document.getElementById('recipientName').textContent;
+                            document.getElementById('confirmRib').textContent = verifiedRecipientRib;
+                        } else {
+                            const iban = document.getElementById('sendBankIban').value.trim();
+                            if (!iban) { alert('Please enter a valid IBAN/RIB.'); return; }
+
+                            document.getElementById('confirmRecipientName').textContent = 'External Bank Transfer';
+                            document.getElementById('confirmRib').textContent = iban;
+                        }
+
+                        const amountNum = parseFloat(amount);
+                        const fee = amountNum * 0.01;
+                        const total = amountNum + fee;
+                        // Use symbol from line 933
+
+                        document.getElementById('confirmAmount').textContent = symbol + amountNum.toFixed(2) + ' ' + currency;
+                        document.getElementById('confirmFee').textContent = symbol + fee.toFixed(2) + ' ' + currency;
+                        document.getElementById('confirmTotal').textContent = symbol + total.toFixed(2) + ' ' + currency;
+
+                        document.getElementById('confirmCheckbox').checked = false;
+                        document.getElementById('sendStep1').style.display = 'none';
+                        document.getElementById('sendStep2').style.display = 'block';
+                    }
+
+                    function backToSendStep1() {
+                        document.getElementById('sendStep1').style.display = 'block';
+                        document.getElementById('sendStep2').style.display = 'none';
+                    }
+
+                    async function submitSend() {
+                        const btn = document.getElementById('confirmSendBtn');
+                        const type = document.getElementById('destinationType').value;
+                        const amount = document.getElementById('sendAmount').value;
+                        const currency = document.getElementById('sendCurrency').value;
+
+                        // Require checkbox confirmation
+                        if (!document.getElementById('confirmCheckbox').checked) {
+                            alert('Please confirm this transaction.');
+                            return;
+                        }
+
+                        let payload = {
+                            destination_type: type,
+                            amount: amount,
+                            currency: currency,
+                            csrf_token: csrfToken
+                        };
+
+                        if (type === 'wallet') {
+                            const recipient = document.getElementById('sendRecipient').value.trim();
+                            if (!verifiedRecipientRib) { alert('Recipient RIB not verified.'); return; }
+                            payload.recipient = recipient;
+                            payload.recipient_rib = verifiedRecipientRib;
+                        } else {
+                            const iban = document.getElementById('sendBankIban').value.trim();
+                            payload.destination_rib = iban;
+                        }
+
+                        btn.disabled = true;
+                        btn.textContent = 'Sending...';
+
+                        try {
+                            const response = await fetch('transaction-api.php?action=send', {
+                                method: 'POST',
+                                credentials: 'include',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify(payload)
+                            });
+                            const data = await response.json();
+                            if (data.success) {
+                                // If it was an external bank transfer, we also trigger the Stripe Payout
+                                if (type === 'bank') {
+                                    try {
+                                        await fetch('stripe-api.php?action=create_external_transfer', {
+                                            method: 'POST',
+                                            credentials: 'include',
+                                            headers: { 'Content-Type': 'application/json' },
+                                            body: JSON.stringify({
+                                                amount: amount,
+                                                currency: currency,
+                                                destination_rib: payload.destination_rib,
+                                                csrf_token: csrfToken
+                                            })
+                                        });
+                                    } catch (err) { console.error('Stripe Payout error:', err); }
+                                }
+
+                                closeSendModal();
+                                loadDashboardData();
+                                // Show toast-style success
+                                const toast = document.createElement('div');
+                                toast.textContent = '✅ Money sent successfully!';
+                                toast.style.cssText = 'position:fixed;bottom:32px;right:32px;background:rgba(0,200,100,0.92);color:#fff;padding:14px 22px;border-radius:12px;font-weight:600;z-index:9999;box-shadow:0 4px 20px rgba(0,0,0,0.3);';
+                                document.body.appendChild(toast);
+                                setTimeout(() => toast.remove(), 3500);
+                            } else {
+                                alert('Error: ' + data.message);
+                                btn.disabled = false;
+                                btn.textContent = '✔ Confirm & Send';
+                            }
+                        } catch (error) {
+                            console.error('Error:', error);
+                            alert('An error occurred. Please try again.');
+                            btn.disabled = false;
+                            btn.textContent = '✔ Confirm & Send';
+                        }
+                    }
+
+                    document.getElementById('convertForm').addEventListener('submit', async function (e) {
+                        e.preventDefault();
+
+                        const from_currency = document.getElementById('convertFrom').value;
+                        const to_currency = document.getElementById('convertTo').value;
+                        const amount = document.getElementById('convertAmount').value;
+                        const btn = this.querySelector('button[type="submit"]');
+
+                        // Disable button
+                        const originalText = btn.textContent;
+                        btn.disabled = true;
+                        btn.textContent = 'Converting...';
+
+                        try {
+                            const response = await fetch('transaction-api.php?action=convert', {
+                                method: 'POST',
+                                credentials: 'include',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ from_currency, to_currency, amount, csrf_token: csrfToken })
+                            });
+
+                            const data = await response.json();
+
+                            if (data.success) {
+                                alert(`Successfully converted ${amount} ${from_currency} to ${data.converted_amount} ${to_currency}`);
+                                closeConvertModal();
+                                loadDashboardData(); // Refresh data
+                                this.reset();
+                            } else {
+                                alert('Error: ' + data.message);
+                            }
+                        } catch (error) {
+                            console.error('Error:', error);
+                            alert('An error occurred. Please try again.');
+                        } finally {
+                            btn.disabled = false;
+                            btn.textContent = originalText;
+                        }
+                    });
+
+                    document.getElementById('depositForm').addEventListener('submit', async function (e) {
+                        e.preventDefault();
+
+                        const amount = document.getElementById('depositAmount').value;
+                        const currency = document.getElementById('depositCurrency').value;
+                        const btn = this.querySelector('button[type="submit"]');
+
+                        // Disable button
+                        const originalText = btn.textContent;
+                        btn.disabled = true;
+                        btn.textContent = 'Preparing Checkout...';
+
+                        try {
+                            const response = await fetch('stripe-api.php?action=create_checkout', {
+                                method: 'POST',
+                                credentials: 'include',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ amount, currency, csrf_token: csrfToken })
+                            });
+
+                            const data = await response.json();
+
+                            if (data.success && data.url) {
+                                // Redirect to Stripe Checkout
+                                window.location.href = data.url;
+                            } else {
+                                alert('Error: ' + (data.message || 'Could not initiate payment.'));
+                                btn.disabled = false;
+                                btn.textContent = originalText;
+                            }
+                        } catch (error) {
+                            console.error('Error:', error);
+                            alert('An error occurred. Please try again.');
+                            btn.disabled = false;
+                            btn.textContent = originalText;
+                        }
+                    });
+
+                    async function loadDashboardData() {
+                        console.log('[Dashboard] Loading data...');
+                        await loadBalances();
+                        await loadTransactions();
+                        await loadStatistics();
+                        console.log('[Dashboard] Data loaded');
+                    }
+
+                    async function loadBalances() {
+                        try {
+                            console.log('[loadBalances] Fetching...');
+                            const response = await fetch('transaction-api.php?action=balance', { credentials: 'include' });
+                            const data = await response.json();
+                            console.log('[loadBalances] Response:', data);
+
+                            if (!data.success) {
+                                console.error('[loadBalances] API error:', data.message);
+                                document.getElementById('mainBalance').textContent = 'Error';
+                                return;
+                            }
+
+                            const b = data.balances;
+                            const USD = b.USD || 0;
+                            
+                            // Update Main USD balance
+                            document.getElementById('mainBalance').textContent = `$${USD.toLocaleString('en-US', { minimumFractionDigits: 2 })}`;
+
+                            // Update Dynamic Balances
+                            const container = document.getElementById('dynamicBalances');
+                            container.innerHTML = '';
+                            
+                            let totalInUSD = USD;
+
+                            // Filter out USD (already shown at top) and zero balances
+                            Object.entries(b).forEach(([code, balance]) => {
+                                if (code === 'USD' || balance <= 0) return;
+
+                                // Mock exchange rates for total calculation
+                                const rates = { 'EUR': 1.08, 'GBP': 1.27, 'MAD': 0.10, 'JPY': 0.0065 };
+                                const rate = rates[code] || 1.0;
+                                totalInUSD += balance * rate;
+
+                                const currObj = typeof ALL_CURRENCIES !== 'undefined' ? ALL_CURRENCIES.find(c => c.code === code) : null;
+                                const symbol = currObj ? currObj.symbol : code;
+                                const name = currObj ? currObj.name : '';
+
+                                const div = document.createElement('div');
+                                div.innerHTML = `
+                                    <div style="color: var(--muted); font-size: 12px; margin-bottom: 4px;">${name || code} Balance</div>
+                                    <div style="font-size: 18px; font-weight: 700; color: var(--text);">
+                                        ${symbol}${balance.toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                                    </div>
+                                `;
+                                container.appendChild(div);
+                            });
+
+                            // Update total balance
+                            document.getElementById('totalBalance').textContent = `$${totalInUSD.toLocaleString('en-US', { minimumFractionDigits: 2 })}`;
+
+                            // Update Today's Change
+                            updateBalanceChange(USD);
+                        } catch (error) {
+                            console.error('[loadBalances] Error:', error);
+                            document.getElementById('mainBalance').textContent = 'Error';
+                        }
+
+                        // Show user RIB from localStorage
+                        try {
+                            const userData = JSON.parse(localStorage.getItem('prac_user') || '{}');
+                            console.log('[loadBalances] User data:', userData);
+                            if (userData.rib) {
+                                document.getElementById('ribDisplay').textContent = userData.rib;
+                                document.getElementById('ribDisplayBlock').style.display = 'block';
+                                document.getElementById('navRibBadge').textContent = 'RIB: ' + userData.rib;
+                                document.getElementById('navRibBadge').style.display = 'inline';
+                            }
+                        } catch (e) { }
+                    }
+                    
+                    // Simple balance change update helper
+                    function updateBalanceChange(usdBalance) {
+                        const todayEl = document.getElementById('todayChange');
+                        if (todayEl) {
+                            // This is just for UI consistency, real logic is in loadStatistics
+                        }
+                    }
+
+                    async function loadTransactions() {
+                        const search = document.getElementById('filterSearch').value;
+                        const type = document.getElementById('filterType').value;
+                        const startDate = document.getElementById('filterStartDate').value;
+                        const endDate = document.getElementById('filterEndDate').value;
+
+                        let url = 'transaction-api.php?action=history&limit=50';
+                        if (search) url += `&search=${encodeURIComponent(search)}`;
+                        if (type && type !== 'all') url += `&type=${encodeURIComponent(type)}`;
+                        if (startDate) url += `&start_date=${encodeURIComponent(startDate)}`;
+                        if (endDate) url += `&end_date=${encodeURIComponent(endDate)}`;
+
+                        try {
+                            const response = await fetch(url);
+                            const data = await response.json();
+
+                            if (data.success) {
+                                const tbody = document.getElementById('transactionsBody');
+                                if (data.transactions.length === 0) {
+                                    tbody.innerHTML = '<tr><td colspan="3" style="text-align: center; color: var(--muted);">No transactions found</td></tr>';
+                                    return;
+                                }
+
+                                tbody.innerHTML = data.transactions.map(tx => {
+                                    const isPositive = tx.type === 'receive' || tx.type === 'deposit';
+                                    const color = isPositive ? 'var(--success)' : (tx.type === 'convert' ? 'var(--accent2)' : 'var(--danger)');
+                                    const sign = isPositive ? '+' : (tx.type === 'convert' ? '' : '-');
+                                    
+                                    // Dynamic symbol lookup
+                                    const currencyObj = typeof ALL_CURRENCIES !== 'undefined' ? ALL_CURRENCIES.find(c => c.code === tx.currency) : null;
+                                    const symbol = currencyObj ? currencyObj.symbol : tx.currency;
+                                    
+                                    const ribCell = tx.recipient_rib ? `<span style="font-family:monospace;font-size:11px;color:var(--muted);letter-spacing:0.5px;">${tx.recipient_rib}</span>` : '<span style="color:var(--muted); font-size:11px;">—</span>';
+
+                                    return `
+                            <tr>
+                                <td data-label="Description">${tx.description}</td>
+                                <td data-label="Recipient RIB">${ribCell}</td>
+                                <td data-label="Amount" style="color: ${color};">${sign}${symbol}${tx.amount.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+                                <td data-label="Date">${new Date(tx.created_at).toLocaleDateString()}</td>
+                            </tr>
+                        `;
+                                }).join('');
+                            }
+                        } catch (error) {
+                            console.error('Error loading transactions:', error);
+                        }
+                    }
+
+                    function applyFilters() {
+                        loadTransactions();
+                    }
+
+                    function clearFilters() {
+                        document.getElementById('filterSearch').value = '';
+                        document.getElementById('filterType').value = 'all';
+                        document.getElementById('filterStartDate').value = '';
+                        document.getElementById('filterEndDate').value = '';
+                        loadTransactions();
+                    }
+
+                    async function loadStatistics() {
+                        try {
+                            // Get all transactions for calculations
+                            const response = await fetch('transaction-api.php?action=history&limit=1000', { credentials: 'include' });
+                            const data = await response.json();
+
+                            if (data.success) {
+                                const transactions = data.transactions;
+                                const now = new Date();
+                                const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+                                const thirtyDaysAgo = new Date(now.getTime() - (30 * 24 * 60 * 60 * 1000));
+                                const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+
+                                // Calculate today's change
+                                let todayChange = 0;
+                                transactions.forEach(tx => {
+                                    const txDate = new Date(tx.created_at);
+                                    if (txDate >= today) {
+                                        if (tx.type === 'receive' || tx.type === 'deposit') {
+                                            todayChange += parseFloat(tx.amount);
+                                        } else if (tx.type === 'send') {
+                                            todayChange -= parseFloat(tx.amount);
+                                        }
+                                    }
+                                });
+
+                                // Update today's change
+                                const todayEl = document.getElementById('todayChange');
+                                if (todayChange > 0) {
+                                    todayEl.textContent = `+$${todayChange.toLocaleString('en-US', { minimumFractionDigits: 2 })} today`;
+                                    todayEl.style.color = 'var(--success)';
+                                } else if (todayChange < 0) {
+                                    todayEl.textContent = `$${todayChange.toLocaleString('en-US', { minimumFractionDigits: 2 })} today`;
+                                    todayEl.style.color = 'var(--danger)';
+                                } else {
+                                    todayEl.textContent = 'No change today';
+                                    todayEl.style.color = 'var(--muted)';
+                                }
+
+                                // Calculate monthly spent
+                                let monthlySpent = 0;
+                                transactions.forEach(tx => {
+                                    const txDate = new Date(tx.created_at);
+                                    if (txDate >= monthStart && tx.type === 'send') {
+                                        monthlySpent += parseFloat(tx.amount);
+                                    }
+                                });
+                                document.getElementById('monthlySpent').textContent = `$${monthlySpent.toLocaleString('en-US', { minimumFractionDigits: 2 })}`;
+
+                                // Count transactions last 30 days
+                                let count = 0;
+                                transactions.forEach(tx => {
+                                    const txDate = new Date(tx.created_at);
+                                    if (txDate >= thirtyDaysAgo) {
+                                        count++;
+                                    }
+                                });
+                                document.getElementById('transactionCount').textContent = count;
+                            }
+                        } catch (error) {
+                            console.error('Error loading statistics:', error);
+                        }
+                    }
+                    // Mobile Menu Toggle
+                    document.getElementById('menuBtn').addEventListener('click', function () {
+                        document.getElementById('mainNav').classList.toggle('active');
+                    });
+                </script>
+</body>
+
+</html>

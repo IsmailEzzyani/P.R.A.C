@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>PRAC — Analytics</title>
+    <link rel="stylesheet" href="assets/css/style.css?v=2026">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .analytics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .chart-container {
+            background: rgba(30, 30, 40, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 16px;
+            padding: 20px;
+            position: relative;
+            height: 350px;
+        }
+
+        .chart-card-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 20px;
+            color: var(--text-color);
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Navigation -->
+    <header class="nav">
+        <div class="container nav-inner">
+            <a class="logo" href="dashboard.html">
+                <div class="logo-mark">P</div>
+                <div class="logo-text">PRAC</div>
+            </a>
+            <button id="menuBtn" class="menu-btn">☰</button>
+
+            <nav class="main-nav" id="mainNav">
+                <a href="rates.html">Rates</a>
+                <a href="dashboard.html">Dashboard</a>
+                <a href="analytics.html" class="active">Analytics</a>
+                <a href="admin.html" id="adminLink" class="btn ghost"
+                    style="display: none; margin-right: 12px; padding: 8px 16px; font-size: 14px;">Admin Panel</a>
+                <span style="color: var(--muted); font-size: 14px;" id="userWelcome">User</span>
+                <a class="btn ghost" href="#" id="logoutBtn">Log out</a>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Dashboard Header -->
+    <div class="dashboard-header">
+        <div class="container">
+            <h1>Analytics</h1>
+            <p class="subtitle">Gain insights into your spending and income over time.</p>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- Stats -->
+        <div class="stats-grid" id="analyticsStatsGrid">
+            <div class="stat-card">
+                <div style="color: var(--muted); font-size: 14px;">Total Received</div>
+                <div class="stat-number" id="totalIncome" style="color: var(--success)">$0.00</div>
+                <div style="font-size: 12px; color: var(--muted);">All time</div>
+            </div>
+            <div class="stat-card">
+                <div style="color: var(--muted); font-size: 14px;">Total Sent</div>
+                <div class="stat-number" id="totalExpense" style="color: var(--danger)">$0.00</div>
+                <div style="font-size: 12px; color: var(--muted);">All time</div>
+            </div>
+            <div class="stat-card">
+                <div style="color: var(--muted); font-size: 14px;">Net Flow</div>
+                <div class="stat-number" id="netFlow">$0.00</div>
+                <div style="font-size: 12px; color: var(--muted);">All time</div>
+            </div>
+            <div class="stat-card">
+                <div style="color: var(--muted); font-size: 14px;">Conversions</div>
+                <div class="stat-number" id="totalConversions">0</div>
+                <div style="font-size: 12px; color: var(--muted);">Total times you converted currency</div>
+            </div>
+        </div>
+
+        <!-- Charts -->
+        <div class="analytics-grid">
+            <div class="chart-container">
+                <div class="chart-card-title">Income vs Expenses (Last 30 Days)</div>
+                <canvas id="incomeExpenseChart"></canvas>
+            </div>
+            <div class="chart-container">
+                <div class="chart-card-title">Transaction Types Breakdown</div>
+                <canvas id="transactionPieChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Check authentication
+        window.addEventListener('load', async function () {
+            const user = localStorage.getItem('prac_user');
+            if (!user) {
+                window.location.href = 'login.html';
+                return;
+            }
+
+            const userData = JSON.parse(user);
+
+            // Update welcome message
+            const welcomeEl = document.getElementById('userWelcome');
+            welcomeEl.textContent = `Welcome, ${userData.username || 'User'}!`;
+            welcomeEl.style.background = 'linear-gradient(90deg, var(--accent1), var(--danger))';
+            welcomeEl.style.webkitBackgroundClip = 'text';
+            welcomeEl.style.backgroundClip = 'text';
+            welcomeEl.style.color = 'transparent';
+
+            // Show admin link if user is admin
+            if (userData.is_admin) {
+                document.getElementById('adminLink').style.display = 'inline-block';
+            }
+
+            loadAnalyticsData();
+        });
+
+        // Logout is now handled by main.js
+
+
+        async function loadAnalyticsData() {
+            try {
+                const response = await fetch('transaction-api.php?action=history&limit=1000', { credentials: 'include' });
+                const data = await response.json();
+
+                if (data.success) {
+                    processAnalytics(data.transactions);
+                } else {
+                    console.error('Failed to load transaction history', data.message);
+                }
+            } catch (error) {
+                console.error('Error fetching analytics data:', error);
+            }
+        }
+
+        function processAnalytics(transactions) {
+            let totalIncome = 0;
+            let totalExpense = 0;
+            let conversionsCount = 0;
+
+            let receiveCount = 0;
+            let sendCount = 0;
+            let depositCount = 0;
+
+            const now = new Date();
+            const thirtyDaysAgo = new Date(now.getTime() - (30 * 24 * 60 * 60 * 1000));
+
+            // For the timeline chart
+            const dates = [];
+            const incomeData = [];
+            const expenseData = [];
+
+            // Initialize last 30 days objects
+            const dailyData = {};
+            for (let i = 29; i >= 0; i--) {
+                const d = new Date(now.getTime() - (i * 24 * 60 * 60 * 1000));
+                const dateString = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+                dailyData[dateString] = { income: 0, expense: 0 };
+            }
+
+            transactions.forEach(tx => {
+                const amount = parseFloat(tx.amount);
+
+                // General Stats
+                if (tx.type === 'receive' || tx.type === 'deposit') {
+                    totalIncome += amount;
+                    if (tx.type === 'receive') receiveCount++;
+                    if (tx.type === 'deposit') depositCount++;
+                } else if (tx.type === 'send') {
+                    totalExpense += amount;
+                    sendCount++;
+                } else if (tx.type === 'convert') {
+                    conversionsCount++;
+                }
+
+                // Timeline Chart Data
+                const txDate = new Date(tx.created_at);
+                if (txDate >= thirtyDaysAgo) {
+                    const dateStr = txDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+                    // Provide approx value conversion if needed, assuming the graph primarily represents standard currency units
+                    // For better accuracy we would fetch live rates but for visualization standard amount is OK.
+                    // Assuming USD baseline for standard visualization.
+                    if (dailyData[dateStr]) {
+                        if (tx.type === 'receive' || tx.type === 'deposit') {
+                            dailyData[dateStr].income += amount;
+                        } else if (tx.type === 'send') {
+                            dailyData[dateStr].expense += amount;
+                        }
+                    }
+                }
+            });
+
+            // Update UI Stats
+            document.getElementById('totalIncome').textContent = `$${totalIncome.toLocaleString('en-US', { minimumFractionDigits: 2 })}`;
+            document.getElementById('totalExpense').textContent = `$${totalExpense.toLocaleString('en-US', { minimumFractionDigits: 2 })}`;
+
+            const netFlow = totalIncome - totalExpense;
+            const netFlowEl = document.getElementById('netFlow');
+            netFlowEl.textContent = `$${Math.abs(netFlow).toLocaleString('en-US', { minimumFractionDigits: 2 })}`;
+            if (netFlow >= 0) {
+                netFlowEl.style.color = 'var(--success)';
+                netFlowEl.textContent = '+' + netFlowEl.textContent;
+            } else {
+                netFlowEl.style.color = 'var(--danger)';
+                netFlowEl.textContent = '-' + netFlowEl.textContent;
+            }
+
+            document.getElementById('totalConversions').textContent = conversionsCount;
+
+            // Prepare chart data arrays
+            Object.keys(dailyData).forEach(dateStr => {
+                dates.push(dateStr);
+                incomeData.push(dailyData[dateStr].income);
+                expenseData.push(dailyData[dateStr].expense);
+            });
+
+            drawCharts(dates, incomeData, expenseData, receiveCount, sendCount, depositCount, conversionsCount);
+        }
+
+        function drawCharts(dates, incomeData, expenseData, receiveCount, sendCount, depositCount, conversionsCount) {
+            // Setup global Chart.js defaults for dark theme
+            Chart.defaults.color = "rgba(255, 255, 255, 0.7)";
+            Chart.defaults.borderColor = "rgba(255, 255, 255, 0.1)";
+
+            // 1. Line Chart: Income vs Expenses
+            const ctxLine = document.getElementById('incomeExpenseChart').getContext('2d');
+            new Chart(ctxLine, {
+                type: 'line',
+                data: {
+                    labels: dates,
+                    datasets: [
+                        {
+                            label: 'Income ($)',
+                            data: incomeData,
+                            borderColor: '#34d399', // Success green
+                            backgroundColor: 'rgba(52, 211, 153, 0.1)',
+                            borderWidth: 2,
+                            fill: true,
+                            tension: 0.4
+                        },
+                        {
+                            label: 'Expenses ($)',
+                            data: expenseData,
+                            borderColor: '#ef4444', // Danger red
+                            backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                            borderWidth: 2,
+                            fill: true,
+                            tension: 0.4
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            labels: {
+                                usePointStyle: true,
+                                boxWidth: 6
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: {
+                                drawBorder: false,
+                            }
+                        },
+                        x: {
+                            grid: {
+                                display: false,
+                                drawBorder: false
+                            },
+                            ticks: {
+                                maxTicksLimit: 10
+                            }
+                        }
+                    }
+                }
+            });
+
+            // 2. Doughnut Chart: Transaction Types
+            const ctxPie = document.getElementById('transactionPieChart').getContext('2d');
+            const totalTxs = receiveCount + sendCount + depositCount + conversionsCount;
+
+            if (totalTxs === 0) {
+                // Return early if no data to avoid empty chart
+                return;
+            }
+
+            new Chart(ctxPie, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Received', 'Sent', 'Deposited', 'Converted'],
+                    datasets: [{
+                        data: [receiveCount, sendCount, depositCount, conversionsCount],
+                        backgroundColor: [
+                            '#3b82f6', // primary blue
+                            '#ef4444', // danger red
+                            '#34d399', // success green
+                            '#f59e0b'  // warning orange (accent)
+                        ],
+                        borderWidth: 0,
+                        hoverOffset: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '70%',
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                usePointStyle: true,
+                                padding: 20
+                            }
+                        }
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+
+</html>
